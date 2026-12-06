@@ -35,8 +35,9 @@ python run_lab.py ratio                         # chaque crypto contre le BTC, d
 python run_lab.py triangle --minutes 3        # arbitrage triangulaire au comptant, mesure en direct (aucun ordre)
 python run_lab.py triangle-scan --minutes 4    # chasse aux triangles sur toute une plateforme (3 350 triangles, mesure, aucun ordre)
 python run_lab.py crossvenue --minutes 4        # écart de prix Hyperliquid (perpétuel) contre Binance (comptant), mesure
+python run_lab.py flow                          # flux d'ordres par bougie (delta acheteurs/vendeurs), 20 cryptos, 4 échelles
 python run_lab.py forward                       # SUIVI QUOTIDIEN fictif + enregistrement des bougies (1 fois par jour)
-python -m pytest -q                             # 34 tests, dont « aucune stratégie ne regarde l'avenir »
+python -m pytest -q                             # 36 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
 ## Comment il évite de se mentir

@@ -25,6 +25,9 @@ def main() -> int:
     rr = sub.add_parser("ratio", help="chaque crypto contre le BTC, de la grande à la petite bougie")
     rr.add_argument("--null", type=int, default=100)
     rr.add_argument("--cost-bps", type=float, default=10.0)
+    fl = sub.add_parser("flow", help="flux d'ordres par bougie (delta acheteurs/vendeurs), footprint allégé")
+    fl.add_argument("--null", type=int, default=120)
+    fl.add_argument("--cost-bps", type=float, default=10.0)
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -73,6 +76,11 @@ def main() -> int:
     if a.cmd == "triangle":
         from tradinglab import triangle
         print(triangle.run(a.minutes))
+        return 0
+
+    if a.cmd == "flow":
+        from tradinglab import flow_lab
+        print(flow_lab.run(a.null, a.cost_bps))
         return 0
 
     if a.cmd == "ratio":

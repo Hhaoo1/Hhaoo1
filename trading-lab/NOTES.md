@@ -51,3 +51,9 @@
 - PISTE À TESTER (non faite) : « portage inversé » = acheter le perpétuel + vendre le comptant à découvert quand le financement est extrêmement négatif.
   Obstacles : emprunt de la crypto sur Binance (disponibilité, intérêts), carnets Binance très minces (28 à 86 $ au meilleur prix acheteur), marges sur deux plateformes.
   Note : `funding_xs` achète déjà ces cryptos (version non couverte).
+
+## Flux d'ordres par bougie (footprint allégé), 2026-12-06 : REFUSÉ
+- Footprint complet impossible ici : archives Binance bloquées (403), API des transactions ~349 000/h pour BTC (6 min pour 1 h de données). Hyperliquid : 10 dernières transactions seulement.
+- Version testée : delta par bougie (volume acheté au marché, fourni par les bougies Binance), 20 cryptos, 1d/4h/1h/15m, 11 règles, même juge, frais 10 pb. Aucune échelle validée.
+- Observation NON validée : « suivre le delta » sur de longues fenêtres (~1 semaine) est positif AVANT frais sur les 4 échelles sur la période jamais vue (+0,6 à +1,3), mais cette période est baissière (acheter-garder -0,6 à -0,9) donc c'est peut-être juste une position vendeuse ; et l'apprentissage choisissait « contrer ». Régime dépendant. Ne pas retester sur les mêmes données.
+- Footprint complet (par niveau de prix) : seulement possible en enregistrant les transactions en direct (processus continu), pas fait.
