@@ -81,15 +81,23 @@ def shuffled_days(R: pd.DataFrame, seed: int) -> pd.DataFrame:
     return pd.DataFrame(R.to_numpy()[perm], index=R.index, columns=R.columns)
 
 
+def shuffled_pair(R: pd.DataFrame, F: pd.DataFrame, seed: int):
+    perm = np.random.default_rng(seed).permutation(len(R))
+    return (pd.DataFrame(R.to_numpy()[perm], index=R.index, columns=R.columns),
+            pd.DataFrame(F.to_numpy()[perm], index=F.index, columns=F.columns))
+
+
 # ----------------------------------------------------------------------------- stratégies
 @dataclass(frozen=True)
 class MStrategy:
     name: str
-    fn: Callable[[pd.DataFrame, pd.DataFrame], pd.DataFrame]   # (log-prix, rendements) -> poids
+    fn: Callable[..., pd.DataFrame]   # (log-prix, rendements[, financement]) -> poids
+    needs_funding: bool = False
 
-    def weights(self, R: pd.DataFrame) -> pd.DataFrame:
+    def weights(self, R: pd.DataFrame, F: pd.DataFrame | None = None) -> pd.DataFrame:
         P = np.log1p(R).cumsum()
-        return self.fn(P, R).fillna(0.0)
+        out = self.fn(P, R, F) if self.needs_funding else self.fn(P, R)
+        return out.fillna(0.0)
 
 
 def _rank_weights(score: pd.DataFrame, k: int, rebal: int) -> pd.DataFrame:
@@ -155,7 +163,27 @@ def pairs(z_in: float, window: int) -> MStrategy:
     return MStrategy(f"pairs(z={z_in},fenêtre={window})", fn)
 
 
-def candidates() -> list[MStrategy]:
+def funding_xs(window: int, k: int, rebal: int) -> MStrategy:
+    """Achète les contrats au financement le plus BAS, vend ceux au financement le plus HAUT
+    (le vendeur touche le financement). Le gain de financement est compté dans le moteur."""
+    return MStrategy(f"funding_xs(fenêtre={window},rebal={rebal})",
+                     lambda P, R, F: _rank_weights(-F.rolling(window).mean(), k, rebal), needs_funding=True)
+
+
+def funding_extreme(threshold_annual: float, window: int = 7) -> MStrategy:
+    """Vend les contrats dont le financement annualisé dépasse le seuil (foule trop acheteuse),
+    achète ceux sous l'opposé du seuil. Poids égaux, exposition brute <= 1."""
+    def fn(P, R, F):
+        avg = F.rolling(window).mean() * 365
+        w = pd.DataFrame(0.0, index=F.index, columns=F.columns)
+        w[avg > threshold_annual] = -1.0
+        w[avg < -threshold_annual] = 1.0
+        w = w.where(avg.notna(), 0.0)
+        return w / F.shape[1]
+    return MStrategy(f"funding_extreme(seuil={threshold_annual:.0%})", fn, needs_funding=True)
+
+
+def candidates(with_funding: bool = False) -> list[MStrategy]:
     out: list[MStrategy] = []
     for L in (63, 126, 252):
         for rebal in (5, 21):
@@ -169,16 +197,24 @@ def candidates() -> list[MStrategy]:
     for z in (1.5, 2.0, 2.5):
         for w in (60, 120):
             out.append(pairs(z, w))
+    if with_funding:
+        for window in (3, 7, 21):
+            for rebal in (1, 7):
+                out.append(funding_xs(window, 3, rebal))
+        for thr in (0.2, 0.5):
+            out.append(funding_extreme(thr))
     return out
 
 
 # ----------------------------------------------------------------------------- moteur
-def run(W: pd.DataFrame, R: pd.DataFrame, cost_bps: float = 2.0, borrow_bps_year: float = 30.0) -> pd.Series:
+def run(W: pd.DataFrame, R: pd.DataFrame, cost_bps: float = 2.0, borrow_bps_year: float = 30.0,
+        F: pd.DataFrame | None = None) -> pd.Series:
     Wl = W.shift(1).fillna(0.0)
     gross = (Wl * R).sum(axis=1)
     turnover = Wl.diff().abs().sum(axis=1).fillna(0.0)
     borrow = Wl.clip(upper=0).abs().sum(axis=1) * borrow_bps_year / 1e4 / PERIODS
-    return gross - turnover * cost_bps / 1e4 - borrow
+    funding = (Wl * F).sum(axis=1) if F is not None else 0.0     # long paie, short reçoit si taux > 0
+    return gross - turnover * cost_bps / 1e4 - borrow - funding
 
 
 # ----------------------------------------------------------------------------- juge
@@ -202,13 +238,14 @@ class MVerdict:
 
 
 def select(R: pd.DataFrame, cost_bps: float = 2.0, train_frac: float = 0.6,
-           strategies: list[MStrategy] | None = None, borrow_bps: float = 30.0) -> MSelection:
-    strategies = strategies or candidates()
+           strategies: list[MStrategy] | None = None, borrow_bps: float = 30.0,
+           F: pd.DataFrame | None = None) -> MSelection:
+    strategies = strategies or candidates(with_funding=F is not None)
     cut = int(len(R) * train_frac)
     table, best = [], None
     for s in strategies:
-        W = s.weights(R)
-        r = run(W, R, cost_bps, borrow_bps)
+        W = s.weights(R, F)
+        r = run(W, R, cost_bps, borrow_bps, F)
         active = (W.abs().sum(axis=1) > 0)
         tr = backtest.metrics(r.iloc[WARMUP:cut], periods=PERIODS)
         te = backtest.metrics(r.iloc[cut:], periods=PERIODS)
@@ -223,9 +260,16 @@ def select(R: pd.DataFrame, cost_bps: float = 2.0, train_frac: float = 0.6,
 
 
 def evaluate(R: pd.DataFrame, cost_bps: float = 2.0, n_null: int = 40, seed: int = 321, borrow_bps: float = 30.0,
+             F: pd.DataFrame | None = None,
              min_test_sharpe: float = 0.5, max_test_drawdown: float = -0.25) -> MVerdict:
-    sel = select(R, cost_bps, borrow_bps=borrow_bps)
-    null = [select(shuffled_days(R, seed + b), cost_bps, borrow_bps=borrow_bps).test.sharpe for b in range(n_null)]
+    sel = select(R, cost_bps, borrow_bps=borrow_bps, F=F)
+    null = []
+    for b in range(n_null):
+        if F is None:
+            null.append(select(shuffled_days(R, seed + b), cost_bps, borrow_bps=borrow_bps).test.sharpe)
+        else:
+            Rs, Fs = shuffled_pair(R, F, seed + b)
+            null.append(select(Rs, cost_bps, borrow_bps=borrow_bps, F=Fs).test.sharpe)
     p = (1 + sum(1 for x in null if x >= sel.test.sharpe)) / (n_null + 1)
     reasons, ok = [], True
     if sel.train.sharpe <= 0:
@@ -247,7 +291,8 @@ def _fmt(m) -> str:
     return (f"Sharpe {m.sharpe:.2f} · rendement {m.total_return:+.1%} · pire baisse {m.max_drawdown:.0%}")
 
 
-def report(label: str, R: pd.DataFrame, v: MVerdict, cost_bps: float = 2.0, borrow_bps: float = 30.0) -> str:
+def report(label: str, R: pd.DataFrame, v: MVerdict, cost_bps: float = 2.0, borrow_bps: float = 30.0,
+           F: pd.DataFrame | None = None) -> str:
     s = v.selection
     pos_test = sum(1 for _, _, te in s.table if te > 0)
     top = sorted(s.table, key=lambda x: -x[1])[:6]
@@ -265,6 +310,14 @@ def report(label: str, R: pd.DataFrame, v: MVerdict, cost_bps: float = 2.0, borr
          f"Probabilité que ce soit du hasard : **{v.p_value:.2f}**.", "",
          "## Pourquoi ce verdict", ""]
     L += [f"- {r}" for r in v.reasons]
+    if F is not None:
+        cut = int(len(R) * 0.6)
+        W = s.strategy.weights(R, F)
+        with_f = run(W, R, cost_bps, borrow_bps, F).iloc[cut:]
+        no_f = run(W, R, cost_bps, borrow_bps, None).iloc[cut:]
+        L += ["", "## D'où vient le gain (période jamais vue)", "",
+              f"- Prix et frais seuls : {no_f.sum():+.1%} (somme des rendements quotidiens)",
+              f"- Financement touché ou payé : {(with_f - no_f).sum():+.1%}"]
     L += ["", "## Pour information (ne sert PAS à choisir)", "",
           f"{pos_test} stratégies sur {s.n_candidates} ont un Sharpe positif sur la période jamais vue. "
           "Les 6 meilleures à l'apprentissage :", "",

@@ -29,3 +29,32 @@ def test_noise_rejected_and_planted_pair_accepted():
     planted = ma.evaluate(ma.synthetic_universe(2500, 5, planted=True), n_null=40)
     assert not noise.accepted
     assert planted.accepted and planted.selection.strategy.name.startswith("pairs")
+
+
+def _funding(R, seed=9):
+    rng = np.random.default_rng(seed)
+    base = rng.normal(0.0003, 0.0002, R.shape[1])
+    persist = pd.DataFrame(rng.normal(0, 0.0002, R.shape), index=R.index, columns=R.columns).rolling(5).mean().fillna(0)
+    return persist + base
+
+
+def test_funding_sign_short_receives():
+    R = pd.DataFrame(0.0, index=pd.bdate_range("2024-01-01", periods=50), columns=["A", "B"])
+    F = pd.DataFrame(0.001, index=R.index, columns=R.columns)         # taux positif : les longs paient
+    W_long = pd.DataFrame({"A": 1.0, "B": 0.0}, index=R.index)
+    W_short = pd.DataFrame({"A": -1.0, "B": 0.0}, index=R.index)
+    long_pnl = ma.run(W_long, R, cost_bps=0, borrow_bps_year=0, F=F).iloc[5:].sum()
+    short_pnl = ma.run(W_short, R, cost_bps=0, borrow_bps_year=0, F=F).iloc[5:].sum()
+    assert long_pnl < 0 < short_pnl
+    assert abs(short_pnl) == abs(long_pnl) > 0
+
+
+def test_funding_strategies_no_lookahead():
+    F0 = _funding(R0)
+    for s in ma.candidates(with_funding=True):
+        if not s.needs_funding:
+            continue
+        full = s.weights(R0, F0)
+        for i in (400, 650):
+            part = s.weights(R0.iloc[: i + 1], F0.iloc[: i + 1]).iloc[-1]
+            assert np.allclose(part.to_numpy(), full.iloc[i].to_numpy()), f"{s.name} utilise le futur (jour {i})"

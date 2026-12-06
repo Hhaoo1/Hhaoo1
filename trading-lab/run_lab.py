@@ -12,6 +12,9 @@ from tradinglab import data_agent
 from tradinglab.master import Master
 
 
+HL_PAIRS = [("ETH", "BTC"), ("SOL", "ETH"), ("DOGE", "LTC"), ("ARB", "OP")]   # fixées avant les résultats
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -22,6 +25,7 @@ def main() -> int:
     m.add_argument("--cost-bps", type=float, default=2.0)
     m.add_argument("--null", type=int, default=40)
     m.add_argument("--selftest", action="store_true")
+    m.add_argument("--hyperliquid", action="store_true", help="prix + financement publics d'Hyperliquid (contrats perpétuels)")
     m.add_argument("--crypto", action="store_true", help="12 cryptos : frais 10 pb, financement 10 %/an, 365 j/an")
     r = sub.add_parser("research")
     r.add_argument("--csv")
@@ -37,6 +41,14 @@ def main() -> int:
             for label, R in (("SIMULATION BRUIT PUR (doit être REFUSÉ)", ma.synthetic_universe(2500, 5)),
                              ("SIMULATION PAIRE PLANTÉE (doit être ACCEPTÉ)", ma.synthetic_universe(2500, 5, planted=True))):
                 print(ma.report(label, R, ma.evaluate(R, a.cost_bps, a.null), a.cost_bps), "\n")
+            return 0
+        if a.hyperliquid:
+            from tradinglab import hyperliquid_data as hl
+            ma.configure(HL_PAIRS, 365)
+            R, F = hl.download()
+            cost = a.cost_bps if a.cost_bps != 2.0 else 6.0      # frais « taker » + glissement (à vérifier)
+            v = ma.evaluate(R, cost, a.null, borrow_bps=0.0, F=F)   # le financement remplace le coût d'emprunt
+            print(ma.report("Hyperliquid (contrats perpétuels)", R, v, cost, 0.0, F))
             return 0
         if a.crypto:
             ma.configure(ma.CRYPTO_PAIRS, 365)
