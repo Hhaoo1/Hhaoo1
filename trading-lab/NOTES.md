@@ -64,3 +64,9 @@
 - Rattrapage rapide (BTC : ~6 h de données en 10 min), donc un passage quotidien suffit. ~50 à 100 Ko compressés par crypto et par jour.
 - Démarrage : 2026-12-06 00:00 UTC. Rien n'est testé : on attend au moins 3 à 6 mois avant de juger.
 - Règles à déclarer AVANT de regarder les données (à écrire dans ce fichier avant le premier test) : déséquilibres par niveau, absorption, point de contrôle, divergence.
+
+## Portage inversé (simulation), 2026-12-06 : PASSE LE JUGE MAIS FRAGILE, NON VALIDÉ
+- Règle déclarée : perpétuel acheté + comptant Binance vendu à découvert quand le financement moyen 7 j < -X %/an (X choisi parmi 50/100/200). Emprunt SUPPOSÉ 30 %/an (réel privé, non vérifié).
+- Verdict du juge : ✅ (Sharpe jamais vu 1,76, +8,8 % sur ~430 jours, pire baisse -0,9 %, p = 0,005).
+- MAIS : 92 % du gain vient de 3 cryptos (MEME 62 %), sans elles Sharpe -0,55 ; emprunt à 100 %/an => +0,4 % ; univers biaisé (cryptos liquides aujourd'hui) ; taille ignorée (28 à 86 $ de profondeur sur MEME/BIGTIME) ; hausse de +102 % en 7 j pendant une position.
+- À FAIRE avant d'y croire : lire le vrai taux d'emprunt et la disponibilité (compte Binance requis, non possible ici) ; suivi en direct comme funding_xs. Ne pas ajuster la règle sur ces mêmes données.

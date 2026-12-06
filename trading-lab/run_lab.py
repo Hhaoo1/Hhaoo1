@@ -30,6 +30,8 @@ def main() -> int:
     fl.add_argument("--cost-bps", type=float, default=10.0)
     fp = sub.add_parser("footprint", help="enregistre les transactions Binance par bougie de 5 min et par niveau de prix (vrai footprint)")
     fp.add_argument("--max-minutes", type=float, default=120.0)
+    rc = sub.add_parser("reverse-carry", help="portage inversé (perpétuel acheté + comptant vendu à découvert), simulation")
+    rc.add_argument("--null", type=int, default=200)
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -88,6 +90,11 @@ def main() -> int:
     if a.cmd == "footprint":
         from tradinglab import footprint_rec
         print(footprint_rec.run(max_minutes=a.max_minutes))
+        return 0
+
+    if a.cmd == "reverse-carry":
+        from tradinglab import reverse_carry
+        print(reverse_carry.run(a.null))
         return 0
 
     if a.cmd == "ratio":
