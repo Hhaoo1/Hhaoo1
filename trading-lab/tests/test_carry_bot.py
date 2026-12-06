@@ -92,3 +92,10 @@ def test_state_roundtrip(tmp_path):
     cb.tick(mk(10**12, lambda i: 0.0000125), st, cb.PaperBroker(), tmp_path)
     st2 = cb.State.from_json((tmp_path / "state.json").read_text())
     assert st2.legs.keys() == st.legs.keys() and st2.cash == pytest.approx(st.cash)
+
+
+def test_daily_task_runs_bot_in_dry_mode_only():
+    import inspect
+    from tradinglab import forward
+    src = inspect.getsource(forward.run)
+    assert 'carry_bot.run("dry", 200.0)' in src and "testnet" not in src

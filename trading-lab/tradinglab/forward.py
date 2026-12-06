@@ -236,4 +236,10 @@ def run(record: bool = True) -> str:
     except Exception as e:                            # noqa: BLE001
         (DIR / "oi").mkdir(parents=True, exist_ok=True)
         (DIR / "oi" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
+    try:                                              # bot de portage en SIMULATION seulement (mode "dry" écrit en dur : aucun ordre, aucune clé)
+        from . import carry_bot
+        carry_bot.run("dry", 200.0)
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "carry_bot").mkdir(parents=True, exist_ok=True)
+        (DIR / "carry_bot" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     return text
