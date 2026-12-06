@@ -194,3 +194,10 @@
 - Descriptif (non examen) sur la période récente : Sharpe -2,04, -87 % ; la jambe longue (faible bêta) perd (-61 % en 2025, -74 % en 2026) : sur l'univers large le faible bêta = cryptos qui s'éteignent.
 - **Impact sur BAB-01 : le biais de survie explique probablement une grande partie de son résultat (2,06 → 0,57).** Statut de BAB-01 : reste en suivi futur (30 cryptos, règle gelée) mais la confiance baisse : ne pas lui accorder de capital, ni même de démo sur échangeur, avant les 120 jours ET la mise en place d'un suivi parallèle sur l'univers large (à décider).
 - Le suivi futur actuel de BAB-01 utilise les 30 mêmes cryptos : il hérite du biais de survie pour le choix de l'univers (liste figée aujourd'hui, mais composée de cryptos connues comme survivantes) ; seule la jambe courte/longue du FUTUR est vraiment hors échantillon.
+
+## Lot 3 : HIGH90-01 et VOLREV-01, 2026-12-06 (seuil du lot 0,0083)
+- VOLREV-01 : conception Sharpe -0,52, -50 %, p 0,63 → REFUSÉE.
+- HIGH90-01 : conception 2020-10..2023-12 Sharpe 1,73, +384 %, pire baisse -27 %, p 0,001 → PASSE ; examen final 2024-01.. Sharpe 0,23, +8 %, p 0,098 → REFUSÉE. Close.
+- Descriptif : corrélation 0,53 avec XMOM-01 ; même érosion (2026 : -19 %). Le momentum/proximité-du-plus-haut passe la conception à cause du marché haussier 2020-2021 puis ne tient pas.
+- Registre : 24 lignes. Seule BAB-01 est passée sur deux examens, et BABWIDE-01 (sans biais de survie) l'a fortement affaiblie.
+- Restent du lot 3 : IVOL-01, RESMOM-01 (extension du moteur bêta), HOUR-01 (moteur horaire, plausibilité très faible).

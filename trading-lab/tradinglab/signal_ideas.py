@@ -157,8 +157,8 @@ BACKLOG = [
     ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "TESTÉE : REFUSÉE à la conception (Sharpe 1,49 contre 1,21, mais p 0,020 > 0,0083) (rapport_domrot_2026-12-06.md)"),
     ("IVOL-01", "Faible volatilité idiosyncratique (retirée de BTC), neutre en bêta", "CARTE ÉCRITE (signals/cartes_lot3.md) : extension du moteur bêta à coder"),
     ("RESMOM-01", "Momentum résiduel à 28 jours, neutre en bêta", "CARTE ÉCRITE (signals/cartes_lot3.md) : extension du moteur bêta à coder"),
-    ("HIGH90-01", "Proximité du plus haut sur 90 jours", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur prêt"),
-    ("VOLREV-01", "Inversion de 7 jours conditionnée au volume", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur prêt"),
+    ("HIGH90-01", "Proximité du plus haut sur 90 jours", "TESTÉE : passe la conception (Sharpe 1,73) puis REFUSÉE à l'examen final (Sharpe 0,23, p 0,098) (rapport_lot3a_high90_volrev_2026-12-06.md)"),
+    ("VOLREV-01", "Inversion de 7 jours conditionnée au volume", "TESTÉE : REFUSÉE à la conception (Sharpe -0,52)"),
     ("BABWIDE-01", "Réplication de BAB-01 sur l'univers large sans biais de survie", "TESTÉE : REFUSÉE à la conception (Sharpe 0,57, pire baisse -47 %, p 0,085) ; l'univers sans survivants affaiblit fortement BAB-01 (rapport_babwide_2026-12-06.md)"),
     ("HOUR-01", "Achat de BTC de 21 h à 23 h UTC", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur horaire à coder ; plausibilité très faible (frais)"),
 ]
@@ -527,3 +527,40 @@ def run_babwide(n_null: int = 1000) -> str:
         rb = sl.portfolio(S30, R30, 7, 0.2, 10.0, a, b, -S30)
         L.append(f"| {name} | {sl.stats(r10)['sharpe']:.2f} | {sl.stats(r30)['sharpe']:.2f} | {sl.stats(r10)['net_return']:+.0%} | {r10.corr(rb):.2f} |")
     return text + "\n" + "\n".join(L)
+
+
+# --------------------------------------------------------------------------- lot 3 (cartes : signals/cartes_lot3.md)
+def build_high90(p):
+    """Score = clôture t / plus haut des clôtures des 90 derniers jours (t inclus), <= 1. Proche du plus haut = acheter."""
+    return p["c"] / p["c"].rolling(90).max()
+
+
+def build_volrev(p):
+    """Choc de volume = log(volume en dollars moyen 7 j / moyen 90 j). Score = -(rendement 7 j) si choc > 0 (mouvement à fort volume : il s'inverse) ; +(rendement 7 j) sinon (faible volume : il se prolonge)."""
+    ret7 = p["c"] / p["c"].shift(7) - 1
+    shock = np.log(p["qv"].rolling(7).mean() / p["qv"].rolling(90).mean())
+    return (-ret7).where(shock > 0, ret7).where(ret7.notna() & shock.notna())
+
+
+LOT3_IDEAS = [
+    Idea("HIGH90-01", "Proximité du plus haut sur 90 jours", "Les cryptos proches de leur plus haut des 90 derniers jours continuent à surperformer ; celles loin de leur plus haut sous-performent.",
+         "Ancrage sur le plus haut récent : les investisseurs sous-réagissent aux bonnes nouvelles quand le prix approche un repère (George & Hwang 2004, actions, de mémoire).", "Clôtures quotidiennes Binance (30 cryptos)",
+         "Score = clôture / plus haut des clôtures sur 90 jours ; long 20 % les plus hauts, short 20 % les plus bas ; neutre en dollars ; 7 jours ; frais 10 pb ; une seule fenêtre.", build_high90,
+         caveats="Très corrélé à XMOM-01 (refusée à l'examen final). Biais de survie qui flatte les cryptos proches de leurs plus hauts. Neutre en dollars, pas en bêta."),
+    Idea("VOLREV-01", "Inversion de 7 jours conditionnée au volume", "Les mouvements de 7 jours à volume inhabituellement élevé s'inversent ; ceux à volume faible se prolongent.",
+         "Un mouvement à fort volume vient de demande de liquidité que les teneurs de marché absorbent puis revendent ; à faible volume c'est de l'information qui se diffuse (Llorente, Michaely, Saar, Wang 2002, actions, de mémoire).", "Clôtures et volumes en dollars quotidiens Binance (30 cryptos)",
+         "Choc = log(volume 7 j / volume 90 j) ; score = -(rendement 7 j) si choc > 0, sinon +(rendement 7 j) ; 20 %/20 % ; neutre en dollars ; 7 jours ; frais 10 pb ; une seule paire de fenêtres (7 / 90).", build_volrev,
+         caveats="REV7-01 (non conditionnée) et VOLSHOCK-01 (volume seul) ont été refusées. Neutre en dollars, pas en bêta."),
+]
+
+
+def run_lot3a(n_null: int = 1000) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    rows = []
+    for idea in LOT3_IDEAS:
+        row = dict(idea=idea, conception=sl.run_stage(idea, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
+        if row["conception"]["verdict"] == "PASSE":
+            row["final"] = sl.run_stage(idea, panel, "final", batch_size=1, n_null=n_null)
+        rows.append(row)
+    return report(rows, LOT2_SIZE, sl.read_ledger())

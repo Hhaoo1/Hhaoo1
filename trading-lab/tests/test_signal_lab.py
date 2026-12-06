@@ -324,3 +324,20 @@ def test_babwide_universe_is_top_volume_known_at_t_and_past_only():
     last = S.iloc[-1].dropna()
     assert len(last) == si.BABWIDE_N and "C0" not in last.index                      # les plus petits volumes sont exclus
     pd.testing.assert_frame_equal(S.iloc[:200], si.build_babwide({"c": c.iloc[:200], "qv": qv.iloc[:200]}))
+
+
+def test_lot3_scores_use_only_the_past_and_volrev_flips_with_volume():
+    from tradinglab import signal_ideas as si
+    rng = np.random.default_rng(12)
+    idx = pd.date_range("2022-01-01", periods=250, freq="D")
+    c = pd.DataFrame(100 * np.cumprod(1 + rng.normal(0, 0.02, (250, 6)), axis=0), index=idx, columns=list("ABCDEF"))
+    qv = pd.DataFrame(rng.uniform(1, 2, (250, 6)) * 1e6, index=idx, columns=c.columns)
+    for f in (si.build_high90, si.build_volrev):
+        pd.testing.assert_frame_equal(f({"c": c, "qv": qv}).iloc[:200], f({"c": c.iloc[:200], "qv": qv.iloc[:200]}))
+    h = si.build_high90({"c": c, "qv": qv}).dropna()
+    assert ((h <= 1 + 1e-12) & (h > 0)).all().all()
+    q_hi, q_lo = qv.copy(), qv.copy()
+    q_hi.iloc[-7:] *= 10                                                   # choc de volume fort -> inversion
+    q_lo.iloc[-7:] *= 0.1                                                  # volume faible -> prolongation
+    ret7 = (c / c.shift(7) - 1).iloc[-1]
+    assert np.allclose(si.build_volrev({"c": c, "qv": q_hi}).iloc[-1], -ret7) and np.allclose(si.build_volrev({"c": c, "qv": q_lo}).iloc[-1], ret7)
