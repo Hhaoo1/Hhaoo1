@@ -187,3 +187,25 @@ def test_overlay_passes_with_a_planted_warning_and_is_refused_on_noise(monkeypat
     assert st["verdict"] == "REFUSÉE"
     with pytest.raises(PermissionError):
         sl.run_stage(overlay_idea("V-02"), regime_panel(3, informed=False), "final", n_null=20)
+
+
+def season_panel(seed, planted):
+    rng = np.random.default_rng(seed)
+    idx = pd.date_range("2019-01-01", periods=2600, freq="D")
+    r = rng.normal(0, 0.02, len(idx))
+    if planted:
+        r[idx.dayofweek == 0] += 0.02                      # lundi : +2 % en moyenne
+    return {"c": pd.DataFrame({"BTC": 100 * np.cumprod(1 + r)}, index=idx)}
+
+
+def season_idea(id_):
+    def build_mon(panel):
+        idx = panel["c"].index
+        return pd.Series((idx.dayofweek == 6).astype(float), index=idx)
+    return sl.Idea(id_, "t", "h", "m", "d", "r", build_mon, rebal=1, cost_bps=10.0, kind="season")
+
+
+def test_season_passes_planted_monday_and_refuses_noise(monkeypatch, tmp_path):
+    monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.csv")
+    assert sl.run_stage(season_idea("S-01"), season_panel(1, True), "conception", n_null=100)["verdict"] == "PASSE"
+    assert sl.run_stage(season_idea("S-02"), season_panel(2, False), "conception", n_null=100)["verdict"] == "REFUSÉE"

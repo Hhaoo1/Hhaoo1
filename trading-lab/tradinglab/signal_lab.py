@@ -216,6 +216,8 @@ def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: 
         return run_event_stage(idea, panel, stage, batch_size, n_null)
     if idea.kind == "overlay":
         return run_overlay_stage(idea, panel, stage, n_null)
+    if idea.kind == "season":
+        return run_season_stage(idea, panel, stage, n_null)
     _guards(idea, stage)
     period = DESIGN if stage == "conception" else FINAL
     S = idea.build(panel).reindex(panel["c"].index)
@@ -320,3 +322,40 @@ def run_overlay_stage(idea: Idea, panel: dict, stage: str, n_null: int = 200) ->
     _append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
                  **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st.items() if k in COLS}))
     return st
+
+
+# --------------------------------------------------------------------------- idées « saisonnalité » (UN seul jour déclaré)
+SEASON_ASSET = "BTC"
+
+
+def run_season_stage(idea: Idea, panel: dict, stage: str, n_null: int = 1000) -> dict:
+    """Position longue sur BTC pendant les jours déclarés seulement (exposition décidée la veille, frais 10 pb par changement d'exposition).
+    Hasard : mêmes nombres de jours choisis AU HASARD parmi tous les jours (permutation des étiquettes de jour, mêmes frais) : p = part des tirages au moins aussi bons.
+    Critères : Sharpe >= 0,5 ; rendement net > 0 ; baisse maximale >= -35 % ; p <= 0,05 ; >= 300 jours."""
+    _guards(idea, stage)
+    period = DESIGN_SEASON if stage == "conception" else FINAL_SEASON
+    R = panel["c"][SEASON_ASSET].pct_change()
+    e = idea.build(panel).reindex(R.index).astype(float)
+    sl_ = slice(period[0], period[1])
+    r = overlay_returns(e, R, 1, idea.cost_bps)[0].loc[sl_]
+    ev = e.loc[sl_]
+    null = []
+    for b in range(n_null):
+        rng = np.random.default_rng(101 + b)
+        pick = np.zeros(len(ev))
+        pick[rng.choice(len(ev), int(ev.sum()), replace=False)] = 1.0
+        null.append(stats(overlay_returns(pd.Series(pick, index=ev.index), R.loc[sl_], 1, idea.cost_bps)[0])["sharpe"])
+    st = stats(r)
+    p = (1 + sum(x >= st["sharpe"] for x in null)) / (n_null + 1)
+    other = R.loc[sl_].shift(-1)[ev == 0].dropna()
+    mine = R.loc[sl_].shift(-1)[ev == 1].dropna()
+    st.update(p_value=p, alpha=0.05, null_mean=float(np.mean(null)), n_trades=int(len(mine)), day_mean=float(mine.mean()), other_mean=float(other.mean()))
+    ok = st["n_obs"] >= 300 and st["sharpe"] >= 0.5 and st["net_return"] > 0 and st["max_dd"] >= -0.35 and p <= 0.05
+    st["verdict"] = "PASSE" if ok else "REFUSÉE"
+    _append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
+                 **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st.items() if k in COLS}))
+    return st
+
+
+DESIGN_SEASON = ("2019-01-01", "2023-12-31")
+FINAL_SEASON = ("2024-01-01", None)

@@ -211,4 +211,10 @@ def run(record: bool = True) -> str:
     except Exception as e:                            # noqa: BLE001
         (DIR / "smc").mkdir(parents=True, exist_ok=True)
         (DIR / "smc" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
+    try:                                              # instantané quotidien de l'intérêt ouvert (pour OI-01 : aucun historique public disponible ici)
+        from . import oi_rec
+        oi_rec.run()
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "oi").mkdir(parents=True, exist_ok=True)
+        (DIR / "oi" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     return text

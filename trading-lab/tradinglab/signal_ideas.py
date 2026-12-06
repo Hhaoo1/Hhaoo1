@@ -106,13 +106,31 @@ VOLMGMT = Idea("VOLMGMT-01", "Exposition gérée par la volatilité (BTC + ETH)"
 OVERLAY_IDEAS = [VOLMGMT]
 
 
+def build_monday(panel):
+    """Exposition 1 le dimanche (clôture UTC) : elle s'applique au rendement du lundi (clôture du dimanche -> clôture du lundi)."""
+    idx = panel["c"].index
+    return pd.Series((idx.dayofweek == 6).astype(float), index=idx)
+
+
+MONDAY = Idea("SEASON-01", "Effet lundi sur le bitcoin",
+              "Le bitcoin rapporte plus le lundi (UTC) que les autres jours.",
+              "Littérature : Caporale & Plastun (2017-2019) trouvent des rendements du lundi plus élevés sur BTC seulement, effet jugé fragile (10 % de signification chez certains auteurs, contesté par d'autres ; pas d'effet sur LTC/XRP/DASH). "
+              "Mécanisme proposé : afflux de capitaux frais en début de semaine après le week-end à faible volume. Aucun mécanisme prouvé.",
+              "Bougies journalières BTC/USDT Binance (comptant).",
+              "UN SEUL jour déclaré : lundi UTC. Long BTC de la clôture du dimanche à la clôture du lundi, sinon rien. Frais 10 pb à chaque changement d'exposition. Choix du lundi fixé AVANT le test, d'après la littérature, sans regarder les données.",
+              build_monday, rebal=1, cost_bps=10.0, kind="season",
+              kill="Sharpe < 0,5, rendement net <= 0, baisse maximale < -35 % ou p > 0,05 face à 1000 tirages de jours au hasard : abandon ; on n'essaie PAS un autre jour (ce serait un balayage).",
+              caveats="La conception (2019-2023) recouvre une partie de l'échantillon des articles qui ont signalé l'effet : une réussite ici serait partiellement circulaire, d'où l'examen final 2024+. Tout jour unique parmi 7 a une chance sur 7 d'être le meilleur par hasard.")
+SEASON_IDEAS = [MONDAY]
+
+
 # Idées à tester ensuite (pas encore implémentées ; carte à remplir avant de coder). « Données » = ce qu'il manque.
 BACKLOG = [
     ("BASIS-01", "Prime du perpétuel (premium) comme prédicteur du lendemain", "NON TESTÉE : trop proche de funding_xs et mêmes données Hyperliquid (depuis 2023) déjà consommées : pas de passé vierge. Seulement via le suivi futur."),
     ("LIQCASC-01", "Rebond après une chute brutale avec volume anormal (proxy de liquidations en cascade)", "TESTÉE (voir rapport_liqcasc_2026-12-06.md)"),
     ("VOLMGMT-01", "Exposition à BTC/ETH réduite quand la volatilité prévue monte (gestion par la volatilité)", "TESTÉE (voir rapport_volmgmt_2026-12-06.md)"),
-    ("OI-01", "Variation de l'intérêt ouvert avec le prix", "historique d'intérêt ouvert indisponible ici : commencer à l'enregistrer"),
-    ("SEASON-01", "Une seule hypothèse de saisonnalité déclarée (ex. week-end), pas un balayage des 168 heures", "prix seulement ; fort risque de hasard si on balaie"),
+    ("OI-01", "Variation de l'intérêt ouvert avec le prix", "NON TESTABLE maintenant : historique d'intérêt ouvert indisponible (Binance futures bloqué, Hyperliquid = valeur du moment seulement) ; un instantané quotidien est enregistré depuis le suivi (forward/oi) pour tester dans quelques mois"),
+    ("SEASON-01", "Une seule hypothèse de saisonnalité déclarée (ex. week-end), pas un balayage des 168 heures", "TESTÉE : effet lundi sur BTC (voir rapport_season_2026-12-06.md)"),
     ("LIST-01", "Annonces de cotation / retrait de cryptos", "calendrier d'annonces indisponible via les sources publiques utilisées"),
 ]
 
@@ -222,3 +240,32 @@ def run_overlay(n_null: int = 200) -> str:
             row["final"] = sl.run_stage(idea, panel, "final", n_null=n_null)
         rows.append(row)
     return report_overlay(rows, sl.read_ledger())
+
+
+def report_season(rows: list[dict], ledger: pd.DataFrame) -> str:
+    L = ["# Idée « saisonnalité » : un seul jour déclaré", ""]
+    for r in rows:
+        i = r["idea"]
+        L += [f"## {i.id} · {i.title}", "", f"- Hypothèse : {i.hypothesis}", f"- Mécanisme / source : {i.mechanism}", f"- Règle (gelée avant le test) : {i.rule}", f"- Arrêt : {i.kill}", "",
+              "| Étape | Période | Sharpe | rendement net | pire baisse | rendement moyen du lundi | des autres jours | Hasard (Sharpe moyen) | p | Verdict |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for name, per, k in (("Conception", "2019-01 → 2023-12", "conception"), ("Examen final", "2024-01 → aujourd'hui", "final")):
+            c = r.get(k)
+            if c is None:
+                L.append(f"| {name} | — | — | — | — | — | — | — | — | non lancé |")
+                continue
+            L.append(f"| {name} | {per} | {c['sharpe']:.2f} | {c['net_return']:+.0%} | {c['max_dd']:.0%} | {c['day_mean']:+.3%} | {c['other_mean']:+.3%} | {c['null_mean']:.2f} | {c['p_value']:.3f} | **{c['verdict']}** |")
+        L += ["", f"Limites : {i.caveats}", ""]
+    L += [f"Registre : {len(ledger)} essais dans `signals/ledger.csv`.", "", "Ceci n'est pas un conseil financier."]
+    return "\n".join(L)
+
+
+def run_season(n_null: int = 1000) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    rows = []
+    for idea in SEASON_IDEAS:
+        row = dict(idea=idea, conception=sl.run_stage(idea, panel, "conception", n_null=n_null))
+        if row["conception"]["verdict"] == "PASSE":
+            row["final"] = sl.run_stage(idea, panel, "final", n_null=n_null)
+        rows.append(row)
+    return report_season(rows, sl.read_ledger())

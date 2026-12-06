@@ -44,6 +44,7 @@ def main() -> int:
     sg.add_argument("--null", type=int, default=200)
     sg.add_argument("--events", action="store_true", help="idées « événements » (LIQCASC-01...) au lieu du lot de classements")
     sg.add_argument("--overlay", action="store_true", help="idées « taille de position » (VOLMGMT-01...)")
+    sg.add_argument("--season", action="store_true", help="idées de saisonnalité (SEASON-01 : lundi)")
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -131,7 +132,7 @@ def main() -> int:
 
     if a.cmd == "signals":
         from tradinglab import signal_ideas
-        print(signal_ideas.run_overlay(a.null) if a.overlay else signal_ideas.run_events(a.null) if a.events else signal_ideas.run(a.null))
+        print(signal_ideas.run_season(max(a.null, 1000)) if a.season else signal_ideas.run_overlay(a.null) if a.overlay else signal_ideas.run_events(a.null) if a.events else signal_ideas.run(a.null))
         return 0
 
     if a.cmd == "ratio":

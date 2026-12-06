@@ -123,3 +123,9 @@
 - Comparaison équitable fixée dans la carte : acheter-garder ET acheter-garder à EXPOSITION MOYENNE ÉGALE (sinon la perte maximale baisse rien qu'en détenant moins).
 - Conception 2019-2023 : Sharpe géré 1,21 contre 1,13 (gain 0,08 < 0,2), pire baisse -68 % contre -64 % pour la référence à exposition égale (PIRE, pas meilleure), p = 0,12. Examen final non lancé.
 - Lecture : en crypto la volatilité monte au moment du krach (krach de mars 2020 brutal) ou le marché baissier 2022 est lent : la réduction arrive trop tard. Le rendement de +1089 % est celui d'un marché haussier, pas un avantage.
+
+## Cartes du BACKLOG : OI-01 et SEASON-01, 2026-12-06
+- OI-01 NON testable : historique d'intérêt ouvert indisponible (fapi.binance.com bloqué ; Hyperliquid ne donne que la valeur du moment). Pas de test inventé : instantané quotidien enregistré (`tradinglab/oi_rec.py`, forward/oi/snapshots.csv, 179 marchés, ajouté au suivi quotidien). Test possible après plusieurs mois ; la règle devra être déclarée avant.
+- SEASON-01 : UN seul jour déclaré avant le test, d'après la littérature (Caporale & Plastun) et non d'après les données : lundi UTC, long BTC dimanche->lundi. Hasard = 1000 tirages de jours au hasard (mêmes frais).
+- Conception 2019-2023 : Sharpe 0,41, +47 %, pire baisse -50 %, lundi +0,43 % contre +0,16 % les autres jours, p = 0,21 => REFUSÉE (la différence est dans le bruit : 1 jour sur 7). Examen final non lancé. On n'essaie pas un autre jour (balayage interdit).
+- Registre : 9 essais, 0 idée validée. LIST-01 reste sans données.
