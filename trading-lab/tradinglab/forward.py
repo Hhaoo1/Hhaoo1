@@ -211,6 +211,12 @@ def run(record: bool = True) -> str:
     except Exception as e:                            # noqa: BLE001
         (DIR / "smc").mkdir(parents=True, exist_ok=True)
         (DIR / "smc" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
+    try:                                              # quatrième suivi : BAB-01 (neutre en bêta), argent fictif
+        from . import forward_bab
+        forward_bab.run()
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "bab").mkdir(parents=True, exist_ok=True)
+        (DIR / "bab" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     try:                                              # instantané quotidien de l'intérêt ouvert (pour OI-01 : aucun historique public disponible ici)
         from . import oi_rec
         oi_rec.run()

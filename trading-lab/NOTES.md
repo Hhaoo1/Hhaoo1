@@ -167,3 +167,10 @@
 - Vérifications post-hoc (descriptives) : bêta BTC réalisé ≈ 0 ; pas d'anticipation (signal retardé : 1,61) ; frais ×4 : 0,60 sur l'examen final ; pas de dépendance à une crypto. MAIS : emprunt de la jambe courte non inclus : 30 %/an → Sharpe final 0,35 ; 60 % → -0,09 ; 2026 : -29 % (9 mois négatifs sur 12) ; biais de survie.
 - Statut : candidate pour le suivi futur en argent fictif (étape 5 de la procédure). Pas de capital réel, pas de déclaration de « stratégie validée ». À faire : tracker quotidien avec emprunt à 30 % et 60 % en sensibilité, jugement après 120 jours.
 - Registre : 17 lignes (BAB-01 en compte 2 ; les décomptes « 12, 13, 14 essais » des entrées précédentes étaient sous-estimés de 1 : lignes réelles dans signals/ledger.csv). 1 idée a passé les deux examens (sous réserve).
+
+## Suivi futur BAB-01 en argent fictif, 2026-12-06
+- `tradinglab/forward_bab.py` branché sur `forward` (donc sur la tâche quotidienne, 4e suivi après funding_xs, portage inversé, liquidity sweep). Départ figé : clôture 2026-12-05 (forward/bab/start.json). Décisions en ajout seulement (forward/bab/decisions.csv), tous les 7 jours, calculées avec les seuls prix connus ; prix dans forward/bab/prices.csv.gz.
+- Tests : le résultat du suivi est identique au moteur de test historique sur le même panier (à 1e-12), jamais de réécriture du passé, décision indépendante des prix futurs, ajout des seuls jours manquants.
+- Rapport : forward/bab/rapport.md avec trois lignes (emprunt de la jambe courte 0 / 30 / 60 %/an). Jugement possible à partir de 120 jours : sans emprunt Sharpe >= 0,5, net > 0, DD >= -35 %, t > 1,65 ; et on regarde si le rendement reste positif à 30 %.
+- Première décision (clôture 2026-12-05) : long TRX, ATOM, ALGO, XLM, MANA ; short DOGE, FIL, NEAR, AXS, UNI.
+- Démo sur un échangeur (testnet) : pas fait. Il faudrait des clés de démo créées par l'utilisateur ; les prix et la profondeur d'un testnet ne sont pas ceux du marché réel, donc ce n'est pas un meilleur test que le papier ; utile seulement pour tester la plomberie des ordres.
