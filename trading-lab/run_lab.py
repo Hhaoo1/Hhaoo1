@@ -30,6 +30,7 @@ def main() -> int:
     m.add_argument("--null", type=int, default=40)
     m.add_argument("--selftest", action="store_true")
     m.add_argument("--hyperliquid", action="store_true", help="prix + financement publics d'Hyperliquid (contrats perpétuels)")
+    m.add_argument("--wide", action="store_true", help="avec --hyperliquid : les ~30 contrats les plus échangés (depuis 2024)")
     m.add_argument("--crypto", action="store_true", help="12 cryptos : frais 10 pb, financement 10 %/an, 365 j/an")
     r = sub.add_parser("research")
     r.add_argument("--csv")
@@ -78,8 +79,14 @@ def main() -> int:
         if a.hyperliquid:
             from tradinglab import hyperliquid_data as hl
             ma.configure(HL_PAIRS, 365)
-            R, F = hl.download()
-            cost = a.cost_bps if a.cost_bps != 2.0 else 6.0      # frais « taker » + glissement (à vérifier)
+            if a.wide:
+                coins = hl.liquid_universe(70, "2024-01-01")
+                R, F = hl.download(coins, first_funding_before="2024-01-01", log=lambda *_: None)
+                default_cost = 10.0       # actifs moins liquides : glissement plus fort (hypothèse)
+            else:
+                R, F = hl.download()
+                default_cost = 6.0
+            cost = a.cost_bps if a.cost_bps != 2.0 else default_cost      # frais « taker » + glissement (à vérifier)
             v = ma.evaluate(R, cost, a.null, borrow_bps=0.0, F=F)   # le financement remplace le coût d'emprunt
             print(ma.report("Hyperliquid (contrats perpétuels)", R, v, cost, 0.0, F))
             return 0
