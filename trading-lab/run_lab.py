@@ -63,6 +63,7 @@ def main() -> int:
     cb_.add_argument("--mode", choices=["dry", "testnet"], default="dry")
     cb_.add_argument("--capital", type=float, default=200.0)
     cb_.add_argument("--confirm-testnet", action="store_true")
+    sub.add_parser("babbot", help="bot BAB-01 en SIMULATION seulement (exécute en papier les décisions gelées du suivi BAB-01 sur les perpétuels Hyperliquid)")
     sub.add_parser("decision", help="état des suivis par rapport à la règle de décision (lecture seule)")
     sub.add_parser("forward", help="SUIVI QUOTIDIEN en argent fictif + enregistrement des bougies (à lancer chaque jour)")
     cv_ = sub.add_parser("crossvenue", help="écart de prix Hyperliquid (perpétuel) contre Binance (comptant), mesure")
@@ -98,6 +99,9 @@ def main() -> int:
     if a.cmd == "carrybot":
         from tradinglab import carry_bot
         return carry_bot.run(a.mode, a.capital, a.confirm_testnet)
+    if a.cmd == "babbot":
+        from tradinglab import bab_bot
+        return bab_bot.run()
     if a.cmd == "decision":
         from tradinglab import decision
         print(decision.report())

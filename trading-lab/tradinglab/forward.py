@@ -242,4 +242,10 @@ def run(record: bool = True) -> str:
     except Exception as e:                            # noqa: BLE001
         (DIR / "carry_bot").mkdir(parents=True, exist_ok=True)
         (DIR / "carry_bot" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
+    try:                                              # bot BAB-01 en SIMULATION (exécute en papier les décisions gelées du suivi BAB-01 ; aucun ordre)
+        from . import bab_bot
+        bab_bot.run(200.0)
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "bab_bot").mkdir(parents=True, exist_ok=True)
+        (DIR / "bab_bot" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     return text
