@@ -106,3 +106,9 @@ def run_stage(idea: sl.Idea, data: dict, stage: str, n_null: int = 2000) -> dict
     sl._append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
                     **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st_.items() if k in sl.COLS}))
     return st_
+
+
+def wide_panel(data: dict | None = None) -> dict[str, pd.DataFrame]:
+    """Panier large (toutes les paires USDT téléchargées, suspendues comprises) : clôtures et volumes en dollars, index = dates."""
+    data = data if data is not None else load()
+    return {k: pd.DataFrame({b: df[k] for b, df in data.items()}).sort_index() for k in ("c", "qv")}

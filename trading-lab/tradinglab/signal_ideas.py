@@ -159,7 +159,7 @@ BACKLOG = [
     ("RESMOM-01", "Momentum résiduel à 28 jours, neutre en bêta", "CARTE ÉCRITE (signals/cartes_lot3.md) : extension du moteur bêta à coder"),
     ("HIGH90-01", "Proximité du plus haut sur 90 jours", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur prêt"),
     ("VOLREV-01", "Inversion de 7 jours conditionnée au volume", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur prêt"),
-    ("BABWIDE-01", "Réplication de BAB-01 sur l'univers large sans biais de survie", "CARTE ÉCRITE (signals/cartes_lot3.md) : chargeur d'univers large à coder ; pas un test indépendant"),
+    ("BABWIDE-01", "Réplication de BAB-01 sur l'univers large sans biais de survie", "TESTÉE : REFUSÉE à la conception (Sharpe 0,57, pire baisse -47 %, p 0,085) ; l'univers sans survivants affaiblit fortement BAB-01 (rapport_babwide_2026-12-06.md)"),
     ("HOUR-01", "Achat de BTC de 21 h à 23 h UTC", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur horaire à coder ; plausibilité très faible (frais)"),
 ]
 
@@ -480,3 +480,50 @@ def run_domrot(n_null: int = 400) -> str:
     if row["conception"]["verdict"] == "PASSE":
         row["final"] = sl.run_stage(DOMROT, panel, "final", n_null=n_null)
     return report_overlay([row], sl.read_ledger())
+
+
+BABWIDE_N = 60
+
+
+def build_babwide(p):
+    """Score = - bêta 90 j contre BTC (comme BAB-01), seulement pour les 60 cryptos de plus fort volume en dollars moyen sur les 30 derniers jours (connu à la clôture t) ; BTC exclu."""
+    r = p["c"].pct_change()
+    m = r["BTC"]
+    beta = r.rolling(90).cov(m).div(m.rolling(90).var(), axis=0).drop(columns="BTC")
+    vol = p["qv"].rolling(30).mean().drop(columns="BTC")
+    rank = vol.rank(axis=1, ascending=False)
+    return (-beta).where(rank <= BABWIDE_N).reindex(columns=p["c"].columns)
+
+
+BABWIDE = Idea("BABWIDE-01", "Réplication de BAB-01 sur l'univers large sans biais de survie",
+               "L'effet BAB-01 (bêta faible long / bêta fort court, neutre en bêta) tient aussi sur les cryptos liquides de Binance, y compris celles disparues ou suspendues.",
+               "Identique à BAB-01 ; on retire le biais de survie et on élargit le panier (30 -> jusqu'à 60 par date). Vérification, pas un test indépendant : mêmes périodes, les 30 cryptos de BAB-01 sont comprises.",
+               "Bougies journalières de 725 paires USDT de Binance (suspendues comprises) ; univers à chaque date = les 60 de plus fort volume en dollars moyen 30 j.",
+               "Règle de BAB-01 appliquée à cet univers : bêta 90 j contre BTC, long 20 % faibles / short 20 % forts, pondération neutre en bêta, 7 jours, 10 pb ; BTC exclu. Sensibilité 30 pb déclarée au rapport (sans changer le verdict). "
+               "Conception 2020-10..2023-12, examen final 2024-01.. ; p <= 0,05 / 6.",
+               build_babwide, rebal=7, quantile=0.2, cost_bps=10.0, scheme="beta",
+               caveats="Une crypto qui cesse de coter garde un poids jusqu'au prochain rééquilibrage mais son rendement n'est plus observé (0) : la perte de la dernière cotation à la suspension n'est pas comptée (favorable à une jambe longue qui disparaît, défavorable à une jambe courte qui disparaît). "
+                       "Vendre à découvert des cryptos moyennement liquides n'est souvent pas possible ou coûte un emprunt élevé : non inclus.")
+
+
+def run_babwide(n_null: int = 1000) -> str:
+    from . import signal_lab as sl, listing_lab as ll
+    panel = ll.wide_panel()
+    row = dict(idea=BABWIDE, conception=sl.run_stage(BABWIDE, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
+    if row["conception"]["verdict"] == "PASSE":
+        row["final"] = sl.run_stage(BABWIDE, panel, "final", n_null=n_null)
+    text = report([row], LOT2_SIZE, sl.read_ledger())
+    # --- informations complémentaires (ne changent pas le verdict)
+    S = BABWIDE.build(panel).reindex(panel["c"].index)
+    R = panel["c"].pct_change()
+    S30 = build_bab(sl.load_panel()).reindex(panel["c"].index)
+    R30 = sl.load_panel()["c"].pct_change().reindex(panel["c"].index)
+    L = ["", "## Informations complémentaires (après le verdict ; ne le changent pas)", "",
+         f"- Taille moyenne de l'univers classé : {S.notna().sum(axis=1).loc['2020-10-01':].mean():.0f} cryptos ; cryptos distinctes ayant été classées : {int((S.notna().sum() > 0).sum())}.", "",
+         "| Période | Sharpe 10 pb | Sharpe 30 pb | Rendement 10 pb | Corrélation avec BAB-01 (30 cryptos) |", "|---|---|---|---|---|"]
+    for name, a, b in (("Conception", "2020-10-01", "2023-12-31"), ("Examen final", "2024-01-01", None)):
+        r10 = sl.portfolio(S, R, 7, 0.2, 10.0, a, b, -S)
+        r30 = sl.portfolio(S, R, 7, 0.2, 30.0, a, b, -S)
+        rb = sl.portfolio(S30, R30, 7, 0.2, 10.0, a, b, -S30)
+        L.append(f"| {name} | {sl.stats(r10)['sharpe']:.2f} | {sl.stats(r30)['sharpe']:.2f} | {sl.stats(r10)['net_return']:+.0%} | {r10.corr(rb):.2f} |")
+    return text + "\n" + "\n".join(L)

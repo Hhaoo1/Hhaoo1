@@ -308,3 +308,19 @@ def test_domrot_uses_only_the_past():
     p = switch_panel(5, True)
     full = si.build_domrot(p)
     pd.testing.assert_series_equal(full.iloc[:300], si.build_domrot({"c": p["c"].iloc[:300]}))
+
+
+def test_babwide_universe_is_top_volume_known_at_t_and_past_only():
+    from tradinglab import signal_ideas as si
+    rng = np.random.default_rng(6)
+    n, k = 260, 90
+    idx = pd.date_range("2022-01-01", periods=n, freq="D")
+    c = pd.DataFrame(100 * np.cumprod(1 + rng.normal(0, 0.03, (n, k)), axis=0), index=idx, columns=[f"C{i}" for i in range(k)])
+    c["BTC"] = 100 * np.cumprod(1 + rng.normal(0, 0.03, n))
+    qv = pd.DataFrame(np.tile(np.arange(1, k + 2, dtype=float), (n, 1)), index=idx, columns=list(c.columns))   # volume croissant avec l'indice
+    p = {"c": c, "qv": qv}
+    S = si.build_babwide(p)
+    assert (S.notna().sum(axis=1) <= si.BABWIDE_N).all() and S["BTC"].isna().all()
+    last = S.iloc[-1].dropna()
+    assert len(last) == si.BABWIDE_N and "C0" not in last.index                      # les plus petits volumes sont exclus
+    pd.testing.assert_frame_equal(S.iloc[:200], si.build_babwide({"c": c.iloc[:200], "qv": qv.iloc[:200]}))

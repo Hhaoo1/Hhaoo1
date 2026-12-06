@@ -187,3 +187,10 @@
 - BABWIDE-01 = vérification de BAB-01 sur 60 cryptos liquides par date, suspendues comprises (sans biais de survie) ; PAS un test indépendant (mêmes périodes, 30 cryptos incluses).
 - HOUR-01 : fenêtre 21-23 h UTC tirée d'une analyse praticienne non revue par des pairs (Quantpedia) ; les articles revus par des pairs trouvent des effets horaires non persistants ; 20 pb de frais par jour rendent l'idée presque certainement non rentable.
 - Les citations académiques (Ang et al. 2006, Blitz et al. 2011, George & Hwang 2004, Llorente et al. 2002) sont de mémoire : à vérifier avant de s'y fier.
+
+## Lot 3 : BABWIDE-01 (BAB-01 sur l'univers large sans biais de survie), 2026-12-06 : REFUSÉE
+- Univers : 60 cryptos de plus fort volume en dollars (moyenne 30 j, connu à t) parmi 725 paires USDT, suspendues comprises ; 471 cryptos distinctes classées ; règle de BAB-01 inchangée. Test unitaire : univers = top volume, sans lecture du futur.
+- Conception 2020-10..2023-12 : Sharpe 0,57, +59 %, pire baisse -47 % (> 35 %), p 0,085 (> 0,0083) → REFUSÉE. Examen final officiel non lancé. À 30 pb : Sharpe 0,44.
+- Descriptif (non examen) sur la période récente : Sharpe -2,04, -87 % ; la jambe longue (faible bêta) perd (-61 % en 2025, -74 % en 2026) : sur l'univers large le faible bêta = cryptos qui s'éteignent.
+- **Impact sur BAB-01 : le biais de survie explique probablement une grande partie de son résultat (2,06 → 0,57).** Statut de BAB-01 : reste en suivi futur (30 cryptos, règle gelée) mais la confiance baisse : ne pas lui accorder de capital, ni même de démo sur échangeur, avant les 120 jours ET la mise en place d'un suivi parallèle sur l'univers large (à décider).
+- Le suivi futur actuel de BAB-01 utilise les 30 mêmes cryptos : il hérite du biais de survie pour le choix de l'univers (liste figée aujourd'hui, mais composée de cryptos connues comme survivantes) ; seule la jambe courte/longue du FUTUR est vraiment hors échantillon.
