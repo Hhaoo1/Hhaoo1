@@ -59,6 +59,7 @@ def main() -> int:
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
     ts_.add_argument("--minutes", type=float, default=3.0)
+    sub.add_parser("decision", help="état des suivis par rapport à la règle de décision (lecture seule)")
     sub.add_parser("forward", help="SUIVI QUOTIDIEN en argent fictif + enregistrement des bougies (à lancer chaque jour)")
     cv_ = sub.add_parser("crossvenue", help="écart de prix Hyperliquid (perpétuel) contre Binance (comptant), mesure")
     cv_.add_argument("--minutes", type=float, default=4.0)
@@ -90,6 +91,10 @@ def main() -> int:
         print(crossvenue.run(forward.frozen_universe(), a.minutes))
         return 0
 
+    if a.cmd == "decision":
+        from tradinglab import decision
+        print(decision.report())
+        return 0
     if a.cmd == "forward":
         from tradinglab import forward
         print(forward.run())

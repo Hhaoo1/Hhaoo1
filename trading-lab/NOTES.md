@@ -222,3 +222,8 @@
 - Conception : 24 semaines actives sur 169, Sharpe 0,27 (+8 %) contre 2,06 pour BAB-01 sans filtre ; hasard moyen 0,75 ; p 0,80 → REFUSÉE. Sur l'univers large (descriptif) : pire aussi.
 - Descriptif : « soleil » va à l'envers de l'hypothèse (BAB-01 gagne plus quand BTC est agité : +2,59 % par semaine contre +0,81 %). Pas de BABSNIPE-02 sur ces données (règle choisie en regardant les résultats = contaminée) ; seule voie : une version déclarée et suivie sur le futur.
 - BAB-01 lui-même n'est pas modifié ; les deux suivis futurs continuent.
+
+## Règle de décision (Version 1), 2026-12-06
+- `signals/REGLE_DECISION.md` gelée, empreinte dans `signals/REGLE_DECISION.sha256` (test + `python run_lab.py decision`). Étapes : 0 argent fictif ; 2 démo testnet si au moins UN suivi passe ET (pour BAB-01) l'univers large n'est pas perdant ; 3 très petit réel si au moins DEUX suivis (corrélation < 0,5) passent, 30 jours de démo sans écart de coûts, lecture des vrais frais/emprunts par l'utilisateur, montant que l'utilisateur accepte de perdre en totalité ; arrêt automatique à -25 % du montant alloué.
+- Première date de verdict : 2027-04-04 (suivis du 2026-12-05) ; liquidity sweep : 2027-04-05.
+- Interdits : modifier une règle en cours, retirer un suivi mauvais, ajouter un suivi et le compter avant 120 jours, décider avant la date, compter des jours avec trous de données.
