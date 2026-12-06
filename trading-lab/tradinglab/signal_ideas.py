@@ -153,7 +153,7 @@ BACKLOG = [
     ("REV7-01", "Retour à la moyenne à 7 jours", "TESTÉE : REFUSÉE à la conception (Sharpe -0,60)"),
     ("TREND-01", "BTC+ETH détenus seulement au-dessus de la moyenne 100 jours (taille de position)", "TESTÉE : REFUSÉE à la conception (Sharpe 1,08 < 1,13 acheter-garder ; baisse -62 % contre -52 % à exposition égale)"),
     ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "TESTÉE : REFUSÉE à la conception (Sharpe 1,27 contre 1,06, mais baisse -55 % contre -49 % à exposition égale ; p 0,050 > 0,0083)"),
-    ("BAB-01", "Parier contre le bêta, neutre en bêta", "CARTE ÉCRITE : pondération neutre en bêta à coder + tester avant"),
+    ("BAB-01", "Parier contre le bêta, neutre en bêta", "TESTÉE : PASSE conception (Sharpe 2,06) ET examen final (Sharpe 0,79, p 0,014) ; fragile (emprunt non inclus, 2026 négative) : suivi futur à mettre en place (rapport_bab_2026-12-06.md)"),
     ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "CARTE ÉCRITE : moteur de commutation à coder avant"),
 ]
 
@@ -415,3 +415,31 @@ def run_breadth(n_null: int = 400) -> str:
     if row["conception"]["verdict"] == "PASSE":
         row["final"] = sl.run_stage(BREADTH, panel, "final", n_null=n_null)
     return report_overlay([row], sl.read_ledger())
+
+
+def build_bab(p):
+    """Score = - bêta contre BTC : pente de la régression du rendement quotidien de la crypto sur celui de BTC, 90 jours (fenêtre pleine). BTC exclu du classement. Bêta faible = acheter."""
+    r = p["c"].pct_change()
+    m = r["BTC"]
+    beta = r.rolling(90).cov(m).div(m.rolling(90).var(), axis=0)
+    beta = beta.drop(columns="BTC")
+    return -beta.reindex(columns=p["c"].columns)
+
+
+BAB = Idea("BAB-01", "Parier contre le bêta (neutre en bêta)",
+           "Les cryptos à faible bêta contre BTC ont un meilleur rendement ajusté du bêta que celles à fort bêta.",
+           "Les investisseurs sans levier cherchent du rendement en achetant les actifs à fort bêta, qui deviennent trop chers (Frazzini & Pedersen 2014 sur actions, de mémoire). Distinct de LOWVOL-01 (refusée) : le bêta est neutralisé, alors que LOWVOL-01 avait une jambe courte à bêta plus fort.",
+           "Clôtures quotidiennes Binance de 30 cryptos (BTC sert de référence, exclu du classement)",
+           "Bêta 90 j contre BTC ; long les 20 % de bêtas les plus faibles, short les 20 % les plus forts ; part longue x bêta moyen long = part courte x bêta moyen court, longue + courte = 1 (exposition brute 1, bêta net 0) ; "
+           "plancher de bêta 0,05 ; 7 jours ; frais 10 pb ; une seule fenêtre. Critères standard, p <= 0,05 / 6.",
+           build_bab, rebal=7, quantile=0.2, cost_bps=10.0, scheme="beta",
+           caveats="Bêta estimé (bruité) : le bêta réalisé de la période suivante peut différer. Biais de survie : les cryptos à fort bêta qui ont disparu manquent, ce qui flatte la jambe courte à bêta fort... en sens inverse de l'hypothèse (la jambe courte est trop belle, donc la règle est pénalisée) ; la jambe longue (bêta faible) survit mieux, ce qui la flatte.")
+
+
+def run_bab(n_null: int = 1000) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    row = dict(idea=BAB, conception=sl.run_stage(BAB, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
+    if row["conception"]["verdict"] == "PASSE":
+        row["final"] = sl.run_stage(BAB, panel, "final", n_null=n_null)
+    return report([row], LOT2_SIZE, sl.read_ledger())

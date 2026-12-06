@@ -47,6 +47,7 @@ class Idea:
     cost_bps: float = 10.0
     kill: str = "Sharpe net < 0,5 ou rendement net <= 0 ou p > seuil : abandon, on ne retouche pas la règle."
     caveats: str = ""
+    scheme: str = "dollar"                    # "dollar" (neutre en dollars) ou "beta" (neutre en bêta : le score est -bêta)
     assets: tuple = ("BTC", "ETH")            # idées « overlay » : actif(s) détenus (portefeuille équipondéré)
     kind: str = "ranking"                     # "ranking" (classement), "event" (déclencheurs ; `rebal` = détention en bougies) ou "overlay" (taille de position ; `rebal` = jours entre rééquilibrages)
 
@@ -54,6 +55,8 @@ class Idea:
     def spec_hash(self) -> str:
         src = inspect.getsource(self.build)
         parts = [self.hypothesis, self.rule, str(self.rebal), str(self.quantile), str(self.cost_bps), src]
+        if self.scheme != "dollar":
+            parts.insert(0, "scheme=" + self.scheme)
         if self.assets != ("BTC", "ETH"):                       # actif différent du défaut = règle différente (défaut : empreintes d'origine inchangées)
             parts.insert(0, "assets=" + ",".join(self.assets))
         if self.kind != "ranking":                              # les idées « classement » gardent leur empreinte d'origine (registre déjà écrit)
@@ -141,7 +144,10 @@ def load_hourly(coins=("BTC", "ETH", "SOL"), cache: str = ".cache_signals", star
 
 
 # --------------------------------------------------------------------------- moteur
-def weights_from_scores(S: pd.DataFrame, q: float) -> pd.DataFrame:
+BETA_FLOOR = 0.05
+
+
+def weights_from_scores(S: pd.DataFrame, q: float, beta: pd.DataFrame | None = None) -> pd.DataFrame:
     """Achète les `q` mieux classées (0,5 du capital au total), vend à découvert les `q` moins bien classées (0,5), poids égaux ; à plat si < MIN_COINS cryptos."""
     n = S.notna().sum(axis=1)
     rank = S.rank(axis=1, method="first")                          # 1 = moins bien classée
@@ -149,13 +155,20 @@ def weights_from_scores(S: pd.DataFrame, q: float) -> pd.DataFrame:
     long_ = rank.gt((n - k).to_numpy()[:, None]) & S.notna()
     short = rank.le(k.to_numpy()[:, None]) & S.notna()
     ok = (n >= MIN_COINS).astype(float)
-    W = long_.astype(float).div(k, axis=0) * 0.5 - short.astype(float).div(k, axis=0) * 0.5
+    if beta is None:
+        W = long_.astype(float).div(k, axis=0) * 0.5 - short.astype(float).div(k, axis=0) * 0.5
+    else:                                                          # neutre en bêta : (part longue) x (bêta moyen long) = (part courte) x (bêta moyen court), longue + courte = 1
+        b = beta.clip(lower=BETA_FLOOR)
+        bl = b.where(long_).mean(axis=1)
+        bs = b.where(short).mean(axis=1)
+        a = (bs / (bl + bs)).fillna(0.5)
+        W = long_.astype(float).div(k, axis=0).mul(a, axis=0) - short.astype(float).div(k, axis=0).mul(1 - a, axis=0)
     return W.mul(ok, axis=0).fillna(0.0)
 
 
-def portfolio(S: pd.DataFrame, R: pd.DataFrame, rebal: int, q: float, cost_bps: float, start=None, end=None) -> pd.Series:
+def portfolio(S: pd.DataFrame, R: pd.DataFrame, rebal: int, q: float, cost_bps: float, start=None, end=None, beta: pd.DataFrame | None = None) -> pd.Series:
     dates = S.index[::rebal]
-    W = weights_from_scores(S.loc[dates], q).reindex(S.index).ffill().fillna(0.0)
+    W = weights_from_scores(S.loc[dates], q, None if beta is None else beta.reindex(S.index).loc[dates]).reindex(S.index).ffill().fillna(0.0)
     Wl = W.shift(1).fillna(0.0)                                     # décidé à la clôture t, gagné à partir du jour t+1
     r = (Wl * R).sum(axis=1) - Wl.diff().abs().sum(axis=1).fillna(0.0) * cost_bps / 1e4
     return r.loc[start:end]
@@ -169,14 +182,14 @@ def stats(r: pd.Series) -> dict:
                 max_dd=float((eq / eq.cummax() - 1).min()), t_stat=float(r.mean() / (sd / np.sqrt(n))) if sd > 0 and n > 2 else 0.0)
 
 
-def null_sharpes(S, R, rebal, q, cost_bps, start, end, n=200, seed=3) -> list[float]:
+def null_sharpes(S, R, rebal, q, cost_bps, start, end, n=200, seed=3, beta=None) -> list[float]:
     """Hasard : à chaque date de rééquilibrage, un classement ALÉATOIRE des cryptos disponibles (équivalent à mélanger les scores entre cryptos)."""
     out = []
     dates = S.index[::rebal]
     valid = S.loc[dates].notna()
     for b in range(n):
         keys = pd.DataFrame(np.random.default_rng(seed + b).random(valid.shape), index=dates, columns=S.columns).where(valid)
-        out.append(stats(portfolio(keys.reindex(S.index).ffill(), R, rebal, q, cost_bps, start, end))["sharpe"])
+        out.append(stats(portfolio(keys.reindex(S.index).ffill(), R, rebal, q, cost_bps, start, end, beta))["sharpe"])
     return out
 
 
@@ -225,8 +238,9 @@ def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: 
     period = DESIGN if stage == "conception" else FINAL
     S = idea.build(panel).reindex(panel["c"].index)
     R = panel["c"].pct_change()
-    r = portfolio(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1])
-    null = null_sharpes(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1], n_null)
+    beta = (-S) if idea.scheme == "beta" else None                       # idées « bêta » : le score est -bêta (bêta faible = acheter) ; le bêta sert à pondérer
+    r = portfolio(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1], beta)
+    null = null_sharpes(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1], n_null, beta=beta)
     return _finish(idea, stage, period, stats(r), null, 0.05 / max(1, batch_size))
 
 

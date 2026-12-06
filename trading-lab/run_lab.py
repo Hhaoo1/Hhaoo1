@@ -49,6 +49,7 @@ def main() -> int:
     sg.add_argument("--lot2", action="store_true", help="lot 2 : XMOM-01, REV7-01")
     sg.add_argument("--trend", action="store_true", help="TREND-01 (lot 2)")
     sg.add_argument("--breadth", action="store_true", help="BREADTH-01 (lot 2)")
+    sg.add_argument("--bab", action="store_true", help="BAB-01 (lot 2)")
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -136,7 +137,7 @@ def main() -> int:
 
     if a.cmd == "signals":
         from tradinglab import signal_ideas
-        print(signal_ideas.run_breadth(max(a.null, 400)) if a.breadth else signal_ideas.run_trend(max(a.null, 400)) if a.trend else signal_ideas.run_lot2(max(a.null, 1000)) if a.lot2 else signal_ideas.run_listing(max(a.null, 2000)) if a.listing else signal_ideas.run_season(max(a.null, 1000)) if a.season else signal_ideas.run_overlay(a.null) if a.overlay else signal_ideas.run_events(a.null) if a.events else signal_ideas.run(a.null))
+        print(signal_ideas.run_bab(max(a.null, 1000)) if a.bab else signal_ideas.run_breadth(max(a.null, 400)) if a.breadth else signal_ideas.run_trend(max(a.null, 400)) if a.trend else signal_ideas.run_lot2(max(a.null, 1000)) if a.lot2 else signal_ideas.run_listing(max(a.null, 2000)) if a.listing else signal_ideas.run_season(max(a.null, 1000)) if a.season else signal_ideas.run_overlay(a.null) if a.overlay else signal_ideas.run_events(a.null) if a.events else signal_ideas.run(a.null))
         return 0
 
     if a.cmd == "ratio":

@@ -159,3 +159,11 @@
 - Conception 2019-2023 : exposition moyenne 50 %, Sharpe géré 1,27 contre 1,06 pour BTC acheter-garder (gain +0,21, critère +0,2 satisfait), mais pire baisse -55 % contre -49 % pour la référence à exposition égale (critère : <= 80 % de celle-ci, non satisfait) ; rendement +1009 % contre +1014 % ; p 0,050 contre seuil 0,0083. Examen final non lancé.
 - Lecture : le gain de Sharpe vient surtout de la sortie du marché 2022 ; la protection contre les chutes brutales n'est pas meilleure que de détenir 50 % en permanence. Même verdict que TREND-01 et VOLMGMT-01 : les trois filtres de risque testés ne battent pas la simple réduction de taille.
 - Registre : 14 essais, 0 validée. Restent BAB-01, DOMROT-01 (nouveau code).
+
+## Lot 2 : BAB-01 (parier contre le bêta, neutre en bêta), 2026-12-06 : PASSE conception ET examen final (première du registre)
+- Moteur ajouté : pondération neutre en bêta (`scheme="beta"`, plancher 0,05), testée AVANT le test réel : bêta net = 0 exactement, exposition brute 1, effet planté accepté, bruit refusé. Empreintes des anciennes idées inchangées.
+- Règle gelée : bêta 90 j contre BTC (BTC exclu), long 20 % bêtas faibles / short 20 % forts, 7 jours, 10 pb. Seuil du lot 0,0083.
+- Conception 2020-10..2023-12 : Sharpe 2,06, +927 %, pire baisse -21 %, p 0,001 → PASSE. Examen final 2024-01.. (une fois) : Sharpe 0,79, +57 %, p 0,014 → PASSE.
+- Vérifications post-hoc (descriptives) : bêta BTC réalisé ≈ 0 ; pas d'anticipation (signal retardé : 1,61) ; frais ×4 : 0,60 sur l'examen final ; pas de dépendance à une crypto. MAIS : emprunt de la jambe courte non inclus : 30 %/an → Sharpe final 0,35 ; 60 % → -0,09 ; 2026 : -29 % (9 mois négatifs sur 12) ; biais de survie.
+- Statut : candidate pour le suivi futur en argent fictif (étape 5 de la procédure). Pas de capital réel, pas de déclaration de « stratégie validée ». À faire : tracker quotidien avec emprunt à 30 % et 60 % en sensibilité, jugement après 120 jours.
+- Registre : 15 essais, 1 idée a passé les deux examens (sous réserve).

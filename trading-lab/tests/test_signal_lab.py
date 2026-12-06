@@ -236,3 +236,40 @@ def test_breadth_uses_only_the_past_and_needs_ten_coins():
     full = si.build_breadth({"c": c})
     pd.testing.assert_series_equal(full.iloc[:120], si.build_breadth({"c": c.iloc[:120]}))
     assert si.build_breadth({"c": c.iloc[:, :9]}).sum() == 0                      # moins de 10 cryptos : toujours en liquidités
+
+
+def beta_panel(seed, planted):
+    """24 cryptos avec des bêtas contre BTC de 0,3 à 1,8. planted : l'alpha spécifique est plus élevé pour les bêtas faibles (le « BAB » est réel)."""
+    rng = np.random.default_rng(seed)
+    n, k = 1500, 24
+    idx = pd.date_range("2020-01-01", periods=n, freq="D")
+    betas = np.linspace(0.3, 1.8, k)
+    m = rng.normal(0.0005, 0.03, n)
+    alpha = (1.8 - betas) * 0.0012 if planted else np.zeros(k)
+    r = m[:, None] * betas + alpha + rng.normal(0, 0.02, (n, k))
+    c = pd.DataFrame(100 * np.cumprod(1 + r, axis=0), index=idx, columns=[f"C{i}" for i in range(k)])
+    c["BTC"] = 100 * np.cumprod(1 + m)
+    return {"c": c}
+
+
+def test_beta_neutral_weights_have_zero_net_beta_and_unit_gross():
+    p = beta_panel(1, False)
+    from tradinglab import signal_ideas as si
+    S = si.build_bab(p).dropna(how="all")
+    S = S.loc[S.index[::7]]
+    W = sl.weights_from_scores(S, 0.2, beta=-S).dropna()
+    W = W[(W.abs().sum(axis=1) > 0)]
+    assert len(W) > 50
+    net_beta = (W * (-S).reindex(W.index).fillna(0)).sum(axis=1)
+    assert net_beta.abs().max() < 1e-9
+    assert np.allclose(W.abs().sum(axis=1), 1.0)
+    assert np.allclose(W.sum(axis=1).abs().max(), W.sum(axis=1).abs().max()) and (W.sum(axis=1) != 0).any()   # pas neutre en dollars : c'est voulu
+
+
+def test_bab_passes_planted_effect_and_refuses_noise(monkeypatch, tmp_path):
+    from tradinglab import signal_ideas as si
+    monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.csv")
+    monkeypatch.setattr(sl, "DESIGN", ("2020-06-01", "2023-12-31"))
+    mk = lambda i: sl.Idea(i, "t", "h", "m", "d", "r", si.build_bab, rebal=7, quantile=0.2, cost_bps=10.0, scheme="beta")
+    assert sl.run_stage(mk("B-01"), beta_panel(1, True), "conception", n_null=60)["verdict"] == "PASSE"
+    assert sl.run_stage(mk("B-02"), beta_panel(2, False), "conception", n_null=60)["verdict"] == "REFUSÉE"
