@@ -16,6 +16,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("selftest")
+    m = sub.add_parser("multi", help="stratégies multi-actifs sur ~20 ETF")
+    m.add_argument("--csv", help="prix ajustés, une colonne par actif")
+    m.add_argument("--start", default="2010-01-01")
+    m.add_argument("--cost-bps", type=float, default=2.0)
+    m.add_argument("--null", type=int, default=40)
+    m.add_argument("--selftest", action="store_true")
     r = sub.add_parser("research")
     r.add_argument("--csv")
     r.add_argument("--symbol")
@@ -23,6 +29,17 @@ def main() -> int:
     r.add_argument("--cost-bps", type=float, default=2.0, help="frais par côté, en points de base")
     r.add_argument("--null", type=int, default=40, help="nombre de tirages de hasard")
     a = ap.parse_args()
+
+    if a.cmd == "multi":
+        from tradinglab import multi_asset as ma
+        if a.selftest:
+            for label, R in (("SIMULATION BRUIT PUR (doit être REFUSÉ)", ma.synthetic_universe(2500, 5)),
+                             ("SIMULATION PAIRE PLANTÉE (doit être ACCEPTÉ)", ma.synthetic_universe(2500, 5, planted=True))):
+                print(ma.report(label, R, ma.evaluate(R, a.cost_bps, a.null), a.cost_bps), "\n")
+            return 0
+        R = ma.load_returns_csv(a.csv) if a.csv else ma.download_returns(start=a.start)
+        print(ma.report("ETF réels", R, ma.evaluate(R, a.cost_bps, a.null), a.cost_bps))
+        return 0
 
     if a.cmd == "selftest":
         for label, df in (("BRUIT PUR (doit être REFUSÉ)", data_agent.synthetic(2500, seed=7, edge=0.0)),

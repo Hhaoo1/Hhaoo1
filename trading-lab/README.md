@@ -9,6 +9,7 @@ Idée : un **chef** coordonne des **agents spécialisés**. Leur travail le plus
 | Données | `tradinglab/data_agent.py` | CSV, Yahoo Finance, données simulées |
 | Stratégie | `tradinglab/strategy_agent.py` | 52 stratégies (dont 6 d'apprentissage) « mêmes règles chaque jour » (entrée ouverture, sortie clôture) |
 | Apprentissage | `tradinglab/ml_agent.py` | Régression ridge « walk-forward » (ré-entraînée toutes les 21 séances sur le passé seulement) : 6 variantes, jugées par le même Test |
+| Multi-actifs | `tradinglab/multi_asset.py` | 20 ETF : classement momentum/retour, tendance, arbitrage par paires (24 stratégies), frais + coût d'emprunt, même juge |
 | Test | `tradinglab/test_agent.py` | Apprentissage 60 % / jamais vu 40 %, comparaison au hasard pur |
 | Risque | `tradinglab/risk_agent.py` | Pas de levier, coupe-circuit à -15 %, veto sur les ordres |
 | Exécution | `tradinglab/execution_agent.py` | Argent fictif seulement (simulateur local ou compte démo Alpaca) |
@@ -22,7 +23,9 @@ python run_lab.py selftest                      # le labo doit refuser le bruit 
 pip install yfinance
 python run_lab.py research --symbol SPY         # prix réels, téléchargés sans clé
 python run_lab.py research --csv mes_prix.csv   # colonnes : date, open, high, low, close
-python -m pytest -q                             # 8 tests, dont « aucune stratégie ne regarde l'avenir »
+python run_lab.py multi --selftest              # multi-actifs : simulation (bruit refusé, paires plantées acceptées)
+python run_lab.py multi                         # 20 ETF réels via yfinance
+python -m pytest -q                             # 11 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
 ## Comment il évite de se mentir
