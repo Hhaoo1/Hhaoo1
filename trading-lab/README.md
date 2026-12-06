@@ -30,6 +30,7 @@ python run_lab.py multi --hyperliquid          # prix + taux de financement publ
 python run_lab.py carry                        # portage : comptant + perpétuel vendeur (financement)
 python run_lab.py candles                       # les figures de chandeliers prédisent-elles le lendemain ?
 python run_lab.py intraday                      # que contient l'intérieur d'une bougie ? (bougies d'1 heure)
+python run_lab.py intraday-ideas                # heures gagnantes ? ajuster la taille selon la volatilité horaire ?
 python -m pytest -q                             # 15 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 

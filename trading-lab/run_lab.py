@@ -21,6 +21,7 @@ def main() -> int:
     sub.add_parser("selftest")
     sub.add_parser("carry", help="portage : comptant + perpétuel vendeur (financement)")
     sub.add_parser("intraday", help="que contient l'intérieur d'une bougie ?")
+    sub.add_parser("intraday-ideas", help="heures gagnantes ? ajustement du risque par la volatilité horaire")
     sub.add_parser("candles", help="les figures de chandeliers prédisent-elles le lendemain ?")
     m = sub.add_parser("multi", help="stratégies multi-actifs sur ~20 ETF")
     m.add_argument("--csv", help="prix ajustés, une colonne par actif")
@@ -41,6 +42,11 @@ def main() -> int:
     if a.cmd == "carry":
         from tradinglab import carry
         print(carry.run_study())
+        return 0
+
+    if a.cmd == "intraday-ideas":
+        from tradinglab import intraday
+        print(intraday.run_ideas())
         return 0
 
     if a.cmd == "intraday":
