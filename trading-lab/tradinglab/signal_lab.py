@@ -1,0 +1,189 @@
+"""PROCÉDURE DE NOUVEAUX SIGNAUX, appliquée par le code (voir signals/PROCEDURE.md pour le texte).
+
+Une IDÉE est entièrement déclarée AVANT le test : hypothèse, mécanisme (qui nous paie et pourquoi), données, règle exacte, durée de détention, frais, critère d'arrêt.
+Le code refuse :
+  - de relancer une idée dont la règle a changé (l'empreinte `spec_hash` est enregistrée dans le registre) : une règle modifiée = une NOUVELLE idée, avec un nouvel identifiant ;
+  - de lancer l'EXAMEN FINAL d'une idée qui n'a pas passé la CONCEPTION, ou de le lancer deux fois ;
+  - d'oublier un essai : chaque exécution s'ajoute au registre `signals/ledger.csv` (ajout seulement) et le seuil de hasard est divisé par le nombre d'idées du lot.
+Étapes : 1 CONCEPTION (période ancienne, aucun paramètre à choisir) -> 2 EXAMEN FINAL (période récente, une fois) -> 3 SUIVI FUTUR en argent fictif -> 4 test réel minuscule.
+
+Moteur fourni ici : idées « classement de cryptos » (acheter les mieux classées, vendre les moins bien classées, position neutre), rééquilibrage tous les `rebal` jours.
+Hasard : à chaque date de rééquilibrage, on MÉLANGE les scores entre les cryptos (même distribution, aucun lien avec l'avenir).
+"""
+from __future__ import annotations
+
+import hashlib
+import inspect
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Callable
+
+import numpy as np
+import pandas as pd
+import requests
+
+LEDGER = Path("signals/ledger.csv")
+API = "https://data-api.binance.vision/api/v3/klines"
+COLS = ["trial", "timestamp", "idea_id", "stage", "period", "n_obs", "sharpe", "net_return", "max_dd", "t_stat", "p_value", "alpha", "verdict", "spec_hash"]
+DESIGN = ("2020-10-01", "2023-12-31")        # conception : jamais regardée pour ces idées
+FINAL = ("2024-01-01", None)                 # examen final : une seule fois par idée
+MIN_COINS = 10
+
+
+@dataclass
+class Idea:
+    id: str
+    title: str
+    hypothesis: str
+    mechanism: str                            # qui nous paie, et pourquoi cela devrait durer
+    data: str
+    rule: str                                 # règle exacte, en mots
+    build: Callable[[dict], pd.DataFrame]     # panel -> scores (plus haut = acheter), connus à la clôture du jour t
+    rebal: int = 7
+    quantile: float = 0.2
+    cost_bps: float = 10.0
+    kill: str = "Sharpe net < 0,5 ou rendement net <= 0 ou p > seuil : abandon, on ne retouche pas la règle."
+    caveats: str = ""
+
+    @property
+    def spec_hash(self) -> str:
+        src = inspect.getsource(self.build)
+        return hashlib.sha256("|".join([self.hypothesis, self.rule, str(self.rebal), str(self.quantile), str(self.cost_bps), src]).encode()).hexdigest()[:12]
+
+
+# --------------------------------------------------------------------------- données
+def _daily(sym: str, start_ms: int, end_ms: int) -> pd.DataFrame:
+    rows, t = [], start_ms
+    while t < end_ms:
+        for k in range(6):
+            try:
+                d = requests.get(API, params=dict(symbol=sym, interval="1d", startTime=t, limit=1000), timeout=30).json()
+                if isinstance(d, list):
+                    break
+            except requests.RequestException:
+                pass
+            time.sleep(1 + k)
+        else:
+            raise RuntimeError(f"{sym}: réponse inattendue")
+        if not d:
+            break
+        rows += d
+        t = d[-1][0] + 1
+        if len(d) < 1000:
+            break
+    df = pd.DataFrame(rows)
+    if df.empty:
+        return df
+    df = df[[0, 1, 2, 3, 4, 5, 7, 9]].astype(float)
+    df.columns = ["t", "o", "h", "l", "c", "v", "qv", "tb"]
+    df.index = pd.to_datetime(df.t.astype("int64"), unit="ms")
+    return df.drop(columns="t")
+
+
+COINS = ["BTC", "ETH", "BNB", "XRP", "ADA", "DOGE", "LTC", "LINK", "DOT", "TRX", "ATOM", "XLM", "BCH", "ETC", "FIL", "ALGO", "NEAR",
+         "AAVE", "SAND", "MANA", "AXS", "GRT", "SOL", "AVAX", "UNI", "VET", "EOS", "ICP", "THETA", "FTM"]
+
+
+def load_panel(coins=COINS, cache: str = ".cache_signals", start: str = "2019-01-01") -> dict[str, pd.DataFrame]:
+    """Panel quotidien Binance (comptant). BIAIS : seulement des cryptos qui existent encore aujourd'hui (survie) ; chacune apparaît à sa date de cotation."""
+    Path(cache).mkdir(exist_ok=True)
+    now = int(time.time() * 1000)
+    end = now - now % 86_400_000
+    s_ms = int(pd.Timestamp(start).timestamp() * 1000)
+
+    def one(c):
+        f = Path(cache) / f"{c}_1d.csv.gz"
+        if f.exists():
+            return c, pd.read_csv(f, index_col=0, parse_dates=True)
+        try:
+            df = _daily(c + "USDT", s_ms, end)
+        except RuntimeError:
+            return c, pd.DataFrame()
+        df = df[df.index < pd.Timestamp(end, unit="ms")] if len(df) else df
+        df.to_csv(f)
+        return c, df
+    with ThreadPoolExecutor(4) as ex:
+        d = {c: df for c, df in ex.map(one, coins) if len(df)}
+    return {k: pd.DataFrame({c: df[k] for c, df in d.items()}) for k in ("o", "h", "l", "c", "v", "qv", "tb")}
+
+
+# --------------------------------------------------------------------------- moteur
+def weights_from_scores(S: pd.DataFrame, q: float) -> pd.DataFrame:
+    """Achète les `q` mieux classées (0,5 du capital au total), vend à découvert les `q` moins bien classées (0,5), poids égaux ; à plat si < MIN_COINS cryptos."""
+    n = S.notna().sum(axis=1)
+    rank = S.rank(axis=1, method="first")                          # 1 = moins bien classée
+    k = np.maximum(3, np.rint(q * n)).clip(upper=n // 2)
+    long_ = rank.gt((n - k).to_numpy()[:, None]) & S.notna()
+    short = rank.le(k.to_numpy()[:, None]) & S.notna()
+    ok = (n >= MIN_COINS).astype(float)
+    W = long_.astype(float).div(k, axis=0) * 0.5 - short.astype(float).div(k, axis=0) * 0.5
+    return W.mul(ok, axis=0).fillna(0.0)
+
+
+def portfolio(S: pd.DataFrame, R: pd.DataFrame, rebal: int, q: float, cost_bps: float, start=None, end=None) -> pd.Series:
+    dates = S.index[::rebal]
+    W = weights_from_scores(S.loc[dates], q).reindex(S.index).ffill().fillna(0.0)
+    Wl = W.shift(1).fillna(0.0)                                     # décidé à la clôture t, gagné à partir du jour t+1
+    r = (Wl * R).sum(axis=1) - Wl.diff().abs().sum(axis=1).fillna(0.0) * cost_bps / 1e4
+    return r.loc[start:end]
+
+
+def stats(r: pd.Series) -> dict:
+    sd = r.std()
+    eq = (1 + r).cumprod()
+    n = len(r)
+    return dict(n_obs=n, sharpe=float(r.mean() / sd * np.sqrt(365)) if sd > 0 else 0.0, net_return=float(eq.iloc[-1] - 1),
+                max_dd=float((eq / eq.cummax() - 1).min()), t_stat=float(r.mean() / (sd / np.sqrt(n))) if sd > 0 and n > 2 else 0.0)
+
+
+def null_sharpes(S, R, rebal, q, cost_bps, start, end, n=200, seed=3) -> list[float]:
+    """Hasard : à chaque date de rééquilibrage, un classement ALÉATOIRE des cryptos disponibles (équivalent à mélanger les scores entre cryptos)."""
+    out = []
+    dates = S.index[::rebal]
+    valid = S.loc[dates].notna()
+    for b in range(n):
+        keys = pd.DataFrame(np.random.default_rng(seed + b).random(valid.shape), index=dates, columns=S.columns).where(valid)
+        out.append(stats(portfolio(keys.reindex(S.index).ffill(), R, rebal, q, cost_bps, start, end))["sharpe"])
+    return out
+
+
+# --------------------------------------------------------------------------- registre
+def read_ledger() -> pd.DataFrame:
+    return pd.read_csv(LEDGER) if LEDGER.exists() else pd.DataFrame(columns=COLS)
+
+
+def _append(row: dict) -> None:
+    led = read_ledger()
+    LEDGER.parent.mkdir(parents=True, exist_ok=True)
+    row = dict(row, trial=len(led) + 1, timestamp=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    pd.concat([led, pd.DataFrame([row])])[COLS].to_csv(LEDGER, index=False)
+
+
+def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: int = 200) -> dict:
+    """stage = "conception" ou "final". Écrit au registre ; applique les interdictions de la procédure."""
+    led = read_ledger()
+    mine = led[led.idea_id == idea.id]
+    if len(mine) and (mine.spec_hash != idea.spec_hash).any():
+        raise ValueError(f"{idea.id}: la règle a changé depuis le premier essai. Une règle modifiée est une NOUVELLE idée : donnez-lui un nouvel identifiant.")
+    if stage == "final":
+        passed = mine[(mine.stage == "conception") & (mine.verdict == "PASSE")]
+        if passed.empty:
+            raise PermissionError(f"{idea.id}: l'examen final est réservé aux idées qui ont passé la conception.")
+        if (mine.stage == "final").any():
+            raise PermissionError(f"{idea.id}: l'examen final n'est possible qu'UNE fois.")
+    period = DESIGN if stage == "conception" else FINAL
+    S = idea.build(panel).reindex(panel["c"].index)
+    R = panel["c"].pct_change()
+    alpha = 0.05 / max(1, batch_size)
+    r = portfolio(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1])
+    st = stats(r)
+    null = null_sharpes(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1], n_null)
+    p = (1 + sum(x >= st["sharpe"] for x in null)) / (n_null + 1)
+    ok = st["sharpe"] >= 0.5 and st["net_return"] > 0 and st["max_dd"] >= -0.35 and p <= alpha and st["n_obs"] >= 300
+    st.update(p_value=p, alpha=alpha, verdict="PASSE" if ok else "REFUSÉE", null_mean=float(np.mean(null)))
+    _append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
+                 **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st.items() if k in COLS}))
+    return st

@@ -103,3 +103,11 @@
 - Choisie : stop >= 0,7 %, R/R >= 3, zone 48. Vérification : 41 trades, +0,5 %, Sharpe 0,15, p = 0,27. Examen final : 32 trades, +0,2 %, Sharpe 0,06, p = 0,28. Refusée (trop peu de trades, aucune différence avec le hasard).
 - Constat clé : le gain brut moyen par trade est ~0 R pour TOUTES les variantes (-0,07 à +0,05). Élargir le stop supprime les frais (la perte) mais ne crée aucun avantage : on passe de très négatif à ~0. Version d'origine sur 2024-12 -> 2026-12 (capital remis à 200 au début) : 339 trades, -44 %.
 - Ne pas retester d'autres variantes sur ces données (elles sont toutes consommées). Le suivi futur reste la version d'origine, inchangée.
+
+## Procédure de nouveaux signaux : EN PLACE (2026-12-06)
+- Texte : signals/PROCEDURE.md. Code : signal_lab.py (moteur + registre ajout seulement signals/ledger.csv + interdictions appliquées par le code), signal_ideas.py (cartes d'idées + liste à tester ensuite).
+- Le code refuse : règle modifiée sous le même identifiant, examen final sans conception réussie, examen final deux fois. Le seuil de hasard est divisé par le nombre d'idées du lot.
+- Lot 1 (5 idées, classement de 30 cryptos, conception 2020-10..2023-12, final 2024-01..aujourd'hui) :
+  MAXLOT-01 refusée, LOWVOL-01 refusée, VOLSHOCK-01 refusée, TAKER-01 passe la conception (Sharpe 1,0, p 0,00995) puis REFUSÉE à l'examen final (Sharpe 0,24, p 0,08) = retour à la moyenne.
+  ILLIQ-01 : Sharpe 1,89, +480 %, p 0,005, mais perte maximale -37 % (seuil -35 %) => REFUSÉE par la règle écrite. Non retestée, non « réparée ». Suspecte : coûts réels bien supérieurs à 10 pb sur les cryptos illiquides, bulle 2021, biais de survie.
+- Ne pas rouvrir ces idées en retouchant les paramètres. Prochaines cartes : voir BACKLOG dans signal_ideas.py.

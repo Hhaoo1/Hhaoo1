@@ -40,6 +40,8 @@ def main() -> int:
     si = sub.add_parser("smc-improve", help="améliorer la stratégie liquidity sweep : conception sur 2022-2024, examen final unique sur 2024-2026")
     si.add_argument("--null-design", type=int, default=40)
     si.add_argument("--null-final", type=int, default=80)
+    sg = sub.add_parser("signals", help="procédure de nouvelles idées de signaux : lot d'idées déclarées, conception puis examen final")
+    sg.add_argument("--null", type=int, default=200)
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -123,6 +125,11 @@ def main() -> int:
     if a.cmd == "smc-improve":
         from tradinglab import smc_improve
         print(smc_improve.run(a.null_design, a.null_final))
+        return 0
+
+    if a.cmd == "signals":
+        from tradinglab import signal_ideas
+        print(signal_ideas.run(a.null))
         return 0
 
     if a.cmd == "ratio":

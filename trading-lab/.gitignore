@@ -4,3 +4,4 @@ __pycache__/
 .cache_hl/
 .cache_flow/
 .cache_smc/
+.cache_signals/
