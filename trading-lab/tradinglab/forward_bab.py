@@ -58,7 +58,8 @@ def decide(px: pd.DataFrame, d: pd.Timestamp) -> pd.Series:
     return sl.weights_from_scores(S, Q, beta=-S).iloc[0]
 
 
-def log_decisions(px: pd.DataFrame, path: Path) -> int:
+def log_decisions(px: pd.DataFrame, path: Path, decide_fn=None) -> int:
+    decide_fn = decide_fn or decide
     start_f = path.parent / "start.json"
     last = px.index.max()
     if not start_f.exists():
@@ -69,7 +70,7 @@ def log_decisions(px: pd.DataFrame, path: Path) -> int:
     d = start
     while d <= last:
         if d not in done and d in px.index:
-            w = decide(px, d)
+            w = decide_fn(px, d)
             rows += [dict(date=d, coin=c, weight=float(v)) for c, v in w.items() if abs(v) > 0]
             if not len(w[w.abs() > 0]):
                 rows.append(dict(date=d, coin="_FLAT", weight=0.0))
@@ -79,7 +80,7 @@ def log_decisions(px: pd.DataFrame, path: Path) -> int:
     return len(rows)
 
 
-def paper_returns(px: pd.DataFrame, dec: pd.DataFrame, borrow: float = 0.0) -> pd.Series:
+def paper_returns(px: pd.DataFrame, dec: pd.DataFrame, borrow: float = 0.0, cost_bps: float | None = None) -> pd.Series:
     """Rendements quotidiens depuis le journal de décisions : poids décidés à la clôture d, gagnés à partir de d+1 ; frais sur la rotation ; emprunt sur la jambe courte."""
     W = dec[dec.coin != "_FLAT"].pivot(index="date", columns="coin", values="weight").reindex(columns=px.columns).fillna(0.0)
     dates = sorted(dec.date.unique())
@@ -87,7 +88,7 @@ def paper_returns(px: pd.DataFrame, dec: pd.DataFrame, borrow: float = 0.0) -> p
     Wd = W.reindex(px.index.union(W.index)).ffill().reindex(px.index).fillna(0.0)
     Wl = Wd.shift(1).fillna(0.0)
     R = px.pct_change()
-    r = (Wl * R).sum(axis=1) - Wl.diff().abs().sum(axis=1).fillna(0.0) * COST_BPS / 1e4 - (-Wl.clip(upper=0)).sum(axis=1) * borrow / 365
+    r = (Wl * R).sum(axis=1) - Wl.diff().abs().sum(axis=1).fillna(0.0) * (COST_BPS if cost_bps is None else cost_bps) / 1e4 - (-Wl.clip(upper=0)).sum(axis=1) * borrow / 365
     return r.loc[pd.Timestamp(min(dates)) + pd.Timedelta(days=1):]
 
 

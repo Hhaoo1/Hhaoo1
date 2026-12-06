@@ -217,6 +217,12 @@ def run(record: bool = True) -> str:
     except Exception as e:                            # noqa: BLE001
         (DIR / "bab").mkdir(parents=True, exist_ok=True)
         (DIR / "bab" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
+    try:                                              # cinquième suivi : BAB-01 sur l'univers large (sans biais de survie)
+        from . import forward_babwide
+        forward_babwide.run()
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "babwide").mkdir(parents=True, exist_ok=True)
+        (DIR / "babwide" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     try:                                              # instantané quotidien de l'intérêt ouvert (pour OI-01 : aucun historique public disponible ici)
         from . import oi_rec
         oi_rec.run()

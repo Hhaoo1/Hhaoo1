@@ -112,3 +112,13 @@ def wide_panel(data: dict | None = None) -> dict[str, pd.DataFrame]:
     """Panier large (toutes les paires USDT téléchargées, suspendues comprises) : clôtures et volumes en dollars, index = dates."""
     data = data if data is not None else load()
     return {k: pd.DataFrame({b: df[k] for b, df in data.items()}).sort_index() for k in ("c", "qv")}
+
+
+# Actifs qui ne sont pas des cryptos « libres » (leur bêta contre BTC n'a pas de sens économique) : stablecoins / dérivés de stablecoins, or tokenisé, jetons enveloppés,
+# actions et ETF tokenisés (symboles de 4 à 6 lettres finissant par B, ex. GOOGLB). Liste fixe déclarée avant le suivi ; à compléter à la main si de nouveaux apparaissent.
+NONCRYPTO = {"BFUSD", "RWUSD", "U", "USDE", "USDS", "USD1", "FDUSD", "PYUSD", "RLUSD", "USDP", "PAXG", "XAUT", "WBTC", "WBETH", "WBNB", "STETH", "CBBTC", "BTCB", "ETHB"}
+
+
+def is_noncrypto(base: str) -> bool:
+    import re
+    return base in NONCRYPTO or bool(re.fullmatch(r"[A-Z]{3,5}B", base)) and base not in {"BNB", "SHIB"}
