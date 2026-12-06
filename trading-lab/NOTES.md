@@ -38,3 +38,16 @@
 - Triangles ENTRE CRYPTOS SEULES exécutables (1 420) : meilleur écart brut médian +1,7 pb, max +3,9 pb ; il en faut > 22,5 pb (7,5 pb de frais/jambe) ou > 30 pb (10 pb/jambe).
 - Seuls des triangles via une monnaie nationale (THB surtout) dépassent les frais, pour des montants de 60 à ~1 000 $ -> gain de l'ordre de quelques centimes à 1 $ par boucle, avant délai/concurrence.
 - Frais d'échange supposés (10 pb standard, 7,5 pb avec réduction) : à vérifier ; le seuil de rentabilité des triangles entre cryptos serait ~1,3 pb/jambe (niveau teneur de marché).
+
+## Suivi quotidien : EN PLACE (2026-12-06)
+- `python run_lab.py forward` : met à jour les données, enregistre les bougies (1 h et 15 min : 32 cryptos ; 5 min : 5 ; 1 min : 3) + financement horaire,
+  ajoute la décision du jour au journal `forward/decisions.csv` (ajout seulement, décisions tardives marquées), écrit `forward/rapport.md`.
+- Règle de jugement FIXÉE : après 120 jours à l'heure, validée pour un test réel très petit seulement si rendement net > 0, Sharpe > 0,5, pire baisse > -25 % et t > 1,65. Sinon abandonnée.
+- 1re décision (clôture du 2026-12-05) : ACHAT MEME, APE, BIGTIME ; VENTE BTC, ETH, COMP.
+
+## Écart de prix Hyperliquid (perpétuel) vs Binance (comptant), 4 min, 32 cryptos
+- Cryptos principales (BTC, ETH, SOL, XRP...) : quelques pb, très en dessous des frais (14,5 pb à l'ouverture, 29 aller-retour, hypothèses).
+- MEME, BIGTIME : perpétuel 1 à 1,4 % sous le comptant, MAIS financement ~ -900 %/an : l'écart est le prix du financement, pas un arbitrage.
+- PISTE À TESTER (non faite) : « portage inversé » = acheter le perpétuel + vendre le comptant à découvert quand le financement est extrêmement négatif.
+  Obstacles : emprunt de la crypto sur Binance (disponibilité, intérêts), carnets Binance très minces (28 à 86 $ au meilleur prix acheteur), marges sur deux plateformes.
+  Note : `funding_xs` achète déjà ces cryptos (version non couverte).

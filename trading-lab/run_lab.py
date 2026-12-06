@@ -30,6 +30,8 @@ def main() -> int:
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
     ts_.add_argument("--minutes", type=float, default=3.0)
     sub.add_parser("forward", help="SUIVI QUOTIDIEN en argent fictif + enregistrement des bougies (à lancer chaque jour)")
+    cv_ = sub.add_parser("crossvenue", help="écart de prix Hyperliquid (perpétuel) contre Binance (comptant), mesure")
+    cv_.add_argument("--minutes", type=float, default=4.0)
     sub.add_parser("candles", help="les figures de chandeliers prédisent-elles le lendemain ?")
     m = sub.add_parser("multi", help="stratégies multi-actifs sur ~20 ETF")
     m.add_argument("--csv", help="prix ajustés, une colonne par actif")
@@ -51,6 +53,11 @@ def main() -> int:
     if a.cmd == "carry":
         from tradinglab import carry
         print(carry.run_study())
+        return 0
+
+    if a.cmd == "crossvenue":
+        from tradinglab import crossvenue, forward
+        print(crossvenue.run(forward.frozen_universe(), a.minutes))
         return 0
 
     if a.cmd == "forward":
