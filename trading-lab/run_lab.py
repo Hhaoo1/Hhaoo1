@@ -27,6 +27,8 @@ def main() -> int:
     rr.add_argument("--cost-bps", type=float, default=10.0)
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
+    ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
+    ts_.add_argument("--minutes", type=float, default=3.0)
     sub.add_parser("candles", help="les figures de chandeliers prédisent-elles le lendemain ?")
     m = sub.add_parser("multi", help="stratégies multi-actifs sur ~20 ETF")
     m.add_argument("--csv", help="prix ajustés, une colonne par actif")
@@ -48,6 +50,11 @@ def main() -> int:
     if a.cmd == "carry":
         from tradinglab import carry
         print(carry.run_study())
+        return 0
+
+    if a.cmd == "triangle-scan":
+        from tradinglab import triangle_scan
+        print(triangle_scan.run(a.minutes))
         return 0
 
     if a.cmd == "triangle":

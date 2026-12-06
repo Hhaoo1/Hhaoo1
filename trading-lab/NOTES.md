@@ -30,3 +30,11 @@
 - Mesure en direct 3 min (60 tours) : écart brut meilleur = -3,3 pb AVANT frais, jamais positif. L'écart entre acheteur et vendeur dépasse déjà l'écart de prix.
 - Les perpétuels sont tous cotés en dollars : pas de triangle possible entre perpétuels.
 - Piste non testée : arbitrage ENTRE plateformes (nécessite des comptes et des fonds sur chacune, délais de transfert).
+
+## Chasse aux triangles sur toute une plateforme (2026-12-06, 4 min, 146 relevés)
+- 1 388 paires -> 3 350 triangles (données publiques, lecture seule, aucun ordre).
+- Piège trouvé et corrigé : les gros écarts (+48 pb) venaient de carnets quasi vides (0,01 SOL au meilleur prix, sous le minimum d'ordre de 100 THB).
+  Le scanner vérifie maintenant le montant minimum d'ordre de chaque jambe.
+- Triangles ENTRE CRYPTOS SEULES exécutables (1 420) : meilleur écart brut médian +1,7 pb, max +3,9 pb ; il en faut > 22,5 pb (7,5 pb de frais/jambe) ou > 30 pb (10 pb/jambe).
+- Seuls des triangles via une monnaie nationale (THB surtout) dépassent les frais, pour des montants de 60 à ~1 000 $ -> gain de l'ordre de quelques centimes à 1 $ par boucle, avant délai/concurrence.
+- Frais d'échange supposés (10 pb standard, 7,5 pb avec réduction) : à vérifier ; le seuil de rentabilité des triangles entre cryptos serait ~1,3 pb/jambe (niveau teneur de marché).
