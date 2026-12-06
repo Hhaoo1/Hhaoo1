@@ -86,11 +86,31 @@ LIQCASC = Idea("LIQCASC-01", "Rebond après chute brutale à volume anormal",
 EVENT_IDEAS = [LIQCASC]
 
 
+def build_volmgmt(p):
+    """Exposition = min(1, 50 % / volatilité annualisée du portefeuille BTC+ETH sur les 30 derniers jours). Jamais de levier : au pire on est investi à 100 %, le reste en liquidités."""
+    r = p["c"][["BTC", "ETH"]].pct_change().mean(axis=1)
+    vol = r.rolling(30).std() * np.sqrt(365)
+    return (0.5 / vol).clip(upper=1.0)
+
+
+VOLMGMT = Idea("VOLMGMT-01", "Exposition gérée par la volatilité (BTC + ETH)",
+               "En réduisant l'exposition quand la volatilité récente est haute, on obtient un meilleur rapport rendement/risque que d'acheter-garder, parce que la volatilité est persistante (prévisible) alors que le rendement espéré ne monte pas avec elle.",
+               "Le prix du risque ne suit pas le risque : quand la volatilité double, le rendement attendu ne double pas (Moreira et Muir 2017, Harvey et al. 2018). On n'est pas payé par quelqu'un : on évite de porter du risque mal rémunéré. "
+               "C'est de la TAILLE de position, pas un signal de direction : on reste exposé au sens du marché crypto (si BTC et ETH baissent durablement, on perd quand même).",
+               "Clôtures quotidiennes Binance BTC et ETH (portefeuille 50 % / 50 %)",
+               "Exposition = min(1, 0,5 / (écart-type des rendements quotidiens du portefeuille sur 30 jours x racine de 365)) ; décidée à la clôture, mise à jour tous les 7 jours, appliquée au rendement du lendemain ; "
+               "frais 10 pb par unité d'exposition changée ; pas de levier. Référence : acheter-garder, et acheter-garder à EXPOSITION MOYENNE ÉGALE (constante). "
+               "Critères : Sharpe géré >= Sharpe acheter-garder + 0,2 ; baisse maximale <= 0,8 x celle de la référence à exposition égale ; rendement net > 0 ; p <= 0,05 ; >= 300 jours.",
+               build_volmgmt, rebal=7, cost_bps=10.0, kind="overlay",
+               caveats="Ne crée pas de rendement par elle-même : améliore le rapport rendement/risque d'une position longue. Période 2019-2023 de conception : contient le krach de mars 2020 et le marché baissier de 2022.")
+OVERLAY_IDEAS = [VOLMGMT]
+
+
 # Idées à tester ensuite (pas encore implémentées ; carte à remplir avant de coder). « Données » = ce qu'il manque.
 BACKLOG = [
     ("BASIS-01", "Prime du perpétuel (premium) comme prédicteur du lendemain", "NON TESTÉE : trop proche de funding_xs et mêmes données Hyperliquid (depuis 2023) déjà consommées : pas de passé vierge. Seulement via le suivi futur."),
     ("LIQCASC-01", "Rebond après une chute brutale avec volume anormal (proxy de liquidations en cascade)", "TESTÉE (voir rapport_liqcasc_2026-12-06.md)"),
-    ("VOLMGMT-01", "Exposition à BTC/ETH réduite quand la volatilité prévue monte (gestion par la volatilité)", "prix seulement ; c'est de la taille de position, pas un avantage de direction"),
+    ("VOLMGMT-01", "Exposition à BTC/ETH réduite quand la volatilité prévue monte (gestion par la volatilité)", "TESTÉE (voir rapport_volmgmt_2026-12-06.md)"),
     ("OI-01", "Variation de l'intérêt ouvert avec le prix", "historique d'intérêt ouvert indisponible ici : commencer à l'enregistrer"),
     ("SEASON-01", "Une seule hypothèse de saisonnalité déclarée (ex. week-end), pas un balayage des 168 heures", "prix seulement ; fort risque de hasard si on balaie"),
     ("LIST-01", "Annonces de cotation / retrait de cryptos", "calendrier d'annonces indisponible via les sources publiques utilisées"),
@@ -169,3 +189,36 @@ def run_events(n_null: int = 200) -> str:
             row["final"] = sl.run_stage(idea, panel, "final", n_null=n_null)
         rows.append(row)
     return report_events(rows, sl.read_ledger())
+
+
+def report_overlay(rows: list[dict], ledger: pd.DataFrame) -> str:
+    L = ["# Idée « taille de position » testée avec la procédure", ""]
+    for r in rows:
+        i = r["idea"]
+        L += [f"## {i.id} · {i.title}", "", f"- Hypothèse : {i.hypothesis}", f"- Mécanisme : {i.mechanism}", f"- Règle (gelée avant le test) : {i.rule}", "",
+              "| Étape | Période | Géré : Sharpe | rendement | pire baisse | Acheter-garder : Sharpe | rendement | pire baisse | Exposition moyenne | Réf. à exposition égale : pire baisse | rendement | Hasard (Sharpe) | p | Verdict |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for name, per, k in (("Conception", "2019-01 → 2023-12", "conception"), ("Examen final", "2024-01 → aujourd'hui", "final")):
+            c = r.get(k)
+            if c is None:
+                L.append(f"| {name} | — | — | — | — | — | — | — | — | — | — | — | — | non lancé |")
+                continue
+            L.append(f"| {name} | {per} | {c['sharpe']:.2f} | {c['net_return']:+.0%} | {c['max_dd']:.0%} | {c['bh_sharpe']:.2f} | {c['bh_return']:+.0%} | {c['bh_dd']:.0%} | "
+                     f"{c['mean_exposure']:.0%} | {c['const_dd']:.0%} | {c['const_return']:+.0%} | {c['null_mean']:.2f} | {c['p_value']:.3f} | **{c['verdict']}** |")
+        if i.caveats:
+            L += ["", f"Limites : {i.caveats}"]
+        L.append("")
+    L += [f"Registre : {len(ledger)} essais dans `signals/ledger.csv`.", "", "Ceci n'est pas un conseil financier."]
+    return "\n".join(L)
+
+
+def run_overlay(n_null: int = 200) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    rows = []
+    for idea in OVERLAY_IDEAS:
+        row = dict(idea=idea, conception=sl.run_stage(idea, panel, "conception", n_null=n_null))
+        if row["conception"]["verdict"] == "PASSE":
+            row["final"] = sl.run_stage(idea, panel, "final", n_null=n_null)
+        rows.append(row)
+    return report_overlay(rows, sl.read_ledger())

@@ -117,3 +117,9 @@
 - LIQCASC-01 : bougies horaires BTC/ETH/SOL Binance ; déclencheur |mouvement| >= 3 écarts-types ET volume >= 3 x médiane ; entrée ouverture t+1, sortie t+6 h ; frais 8 pb par côté ; règle gelée avant le test.
 - Conception 2022-01..2024-11 : 952 trades, -0,20 % net par trade (= environ -0,04 % brut + 0,16 % de frais), Sharpe -1,05, p = 0,22. Examen final non lancé (interdit par le code après un échec).
 - Moteur « événements » ajouté à signal_lab.py (kind="event"), empreintes des 5 idées précédentes inchangées (vérifié par test).
+
+## Carte du BACKLOG : VOLMGMT-01 (exposition BTC+ETH gérée par la volatilité), 2026-12-06 : REFUSÉE
+- Taille de position, pas un signal de direction. Règle gelée : exposition = min(1, 0,5 / volatilité annualisée 30 j du portefeuille 50/50), mise à jour tous les 7 jours, pas de levier, frais 10 pb.
+- Comparaison équitable fixée dans la carte : acheter-garder ET acheter-garder à EXPOSITION MOYENNE ÉGALE (sinon la perte maximale baisse rien qu'en détenant moins).
+- Conception 2019-2023 : Sharpe géré 1,21 contre 1,13 (gain 0,08 < 0,2), pire baisse -68 % contre -64 % pour la référence à exposition égale (PIRE, pas meilleure), p = 0,12. Examen final non lancé.
+- Lecture : en crypto la volatilité monte au moment du krach (krach de mars 2020 brutal) ou le marché baissier 2022 est lent : la réduction arrive trop tard. Le rendement de +1089 % est celui d'un marché haussier, pas un avantage.

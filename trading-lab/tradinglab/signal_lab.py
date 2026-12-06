@@ -47,7 +47,7 @@ class Idea:
     cost_bps: float = 10.0
     kill: str = "Sharpe net < 0,5 ou rendement net <= 0 ou p > seuil : abandon, on ne retouche pas la règle."
     caveats: str = ""
-    kind: str = "ranking"                     # "ranking" (classement de cryptos) ou "event" (déclencheurs ; `rebal` = durée de détention en bougies)
+    kind: str = "ranking"                     # "ranking" (classement), "event" (déclencheurs ; `rebal` = détention en bougies) ou "overlay" (taille de position ; `rebal` = jours entre rééquilibrages)
 
     @property
     def spec_hash(self) -> str:
@@ -214,6 +214,8 @@ def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: 
     """stage = "conception" ou "final". Écrit au registre ; applique les interdictions de la procédure."""
     if idea.kind == "event":
         return run_event_stage(idea, panel, stage, batch_size, n_null)
+    if idea.kind == "overlay":
+        return run_overlay_stage(idea, panel, stage, n_null)
     _guards(idea, stage)
     period = DESIGN if stage == "conception" else FINAL
     S = idea.build(panel).reindex(panel["c"].index)
@@ -274,3 +276,47 @@ def run_event_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_
         rs = trades_to_daily(event_trades(sh, panel, idea.rebal, idea.cost_bps, *period), period[0], period[1] or panel["c"].index[-1])
         null.append(stats(rs)["sharpe"])
     return _finish(idea, stage, period, st, null, 0.05 / max(1, batch_size), min_obs=300, min_trades=MIN_EVENT_TRADES, n_trades=len(tr))
+
+
+# --------------------------------------------------------------------------- idées « taille de position » (overlay)
+OVERLAY_DESIGN = ("2019-01-01", "2023-12-31")
+OVERLAY_FINAL = ("2024-01-01", None)
+OVERLAY_ASSETS = ("BTC", "ETH")
+MIN_SHARPE_GAIN, MAX_DD_RATIO = 0.2, 0.8
+
+
+def overlay_returns(exposure: pd.Series, r: pd.Series, rebal: int, cost_bps: float):
+    """Exposition décidée à la clôture t (les dates de rééquilibrage seulement, tenue entre-temps), appliquée au rendement de t+1. Frais sur chaque changement d'exposition."""
+    e = exposure.iloc[::rebal].reindex(exposure.index).ffill().fillna(0.0)
+    el = e.shift(1).fillna(0.0)
+    return el * r - el.diff().abs().fillna(el.abs()) * cost_bps / 1e4, el
+
+
+def run_overlay_stage(idea: Idea, panel: dict, stage: str, n_null: int = 200) -> dict:
+    """Compare la version gérée à (a) acheter-garder et (b) acheter-garder à EXPOSITION MOYENNE ÉGALE (sinon la baisse maximale serait plus petite rien qu'en détenant moins).
+    Critères : Sharpe géré >= Sharpe acheter-garder + 0,2 ; baisse maximale <= 0,8 x celle du portefeuille à exposition constante égale ; rendement net > 0 ; p <= 0,05 contre une
+    exposition de même distribution mais décalée dans le temps (rotation circulaire) ; >= 300 jours."""
+    _guards(idea, stage)
+    period = OVERLAY_DESIGN if stage == "conception" else OVERLAY_FINAL
+    R = panel["c"][list(OVERLAY_ASSETS)].pct_change().mean(axis=1)                  # 50 % / 50 %, rééquilibré chaque jour, sans frais (référence)
+    e = idea.build(panel).reindex(R.index)
+    r, el = overlay_returns(e, R, idea.rebal, idea.cost_bps)
+    sl_ = slice(period[0], period[1])
+    r, bh, el = r.loc[sl_], R.loc[sl_], el.loc[sl_]
+    st, st_bh = stats(r), stats(bh)
+    const = bh * float(el.mean())                                                    # même exposition moyenne, constante, sans frais
+    st_c = stats(const)
+    null = []
+    for b in range(n_null):
+        rng = np.random.default_rng(23 + b)
+        sh = pd.Series(np.roll(e.to_numpy(), int(rng.integers(len(e) // 20, len(e) - len(e) // 20))), index=e.index)
+        null.append(stats(overlay_returns(sh, R, idea.rebal, idea.cost_bps)[0].loc[sl_])["sharpe"])
+    p = (1 + sum(x >= st["sharpe"] for x in null)) / (n_null + 1)
+    ok = (st["n_obs"] >= 300 and st["net_return"] > 0 and st["sharpe"] >= st_bh["sharpe"] + MIN_SHARPE_GAIN
+          and abs(st["max_dd"]) <= MAX_DD_RATIO * abs(st_c["max_dd"]) and p <= 0.05)
+    st.update(p_value=p, alpha=0.05, verdict="PASSE" if ok else "REFUSÉE", null_mean=float(np.mean(null)), n_trades=0,
+              bh_sharpe=st_bh["sharpe"], bh_return=st_bh["net_return"], bh_dd=st_bh["max_dd"], const_dd=st_c["max_dd"], const_return=st_c["net_return"],
+              const_sharpe=st_c["sharpe"], mean_exposure=float(el.mean()))
+    _append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
+                 **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st.items() if k in COLS}))
+    return st

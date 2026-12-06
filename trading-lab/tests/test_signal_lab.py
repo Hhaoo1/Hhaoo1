@@ -132,7 +132,58 @@ def test_event_idea_planted_rebound_passes_and_noise_is_refused(monkeypatch):
 
 
 def test_legacy_ideas_keep_their_hash():
-    from tradinglab.signal_ideas import IDEAS
+    from tradinglab.signal_ideas import IDEAS, LIQCASC
     led = pd.read_csv("signals/ledger.csv")
-    for i in IDEAS:
+    for i in IDEAS + [LIQCASC]:
         assert i.spec_hash == led[led.idea_id == i.id].spec_hash.iloc[0]
+
+
+# ----------------------------------------------------------------------------- idées « taille de position »
+def regime_panel(seed=0, risk_off_drift=-0.004, n=2600, informed=True):
+    """BTC/ETH synthétiques avec régimes persistants : calme (rendement positif) / agité (forte volatilité ET rendement négatif).
+    panel["expo"] : exposition PLANTÉE (connaît le régime du lendemain, 1 en calme, 0,3 en agité) si informed, sinon indépendante des rendements."""
+    rng = np.random.default_rng(seed)
+    idx = pd.date_range("2018-06-01", periods=n, freq="D")
+    state = np.zeros(n, dtype=int)
+    for t in range(1, n):
+        state[t] = state[t - 1] if rng.random() < 0.99 else 1 - state[t - 1]
+    vol = np.where(state == 1, 0.05, 0.02)
+    mu = np.where(state == 1, risk_off_drift, 0.002)
+    c = pd.DataFrame({k: 100 * np.cumprod(1 + mu + vol * rng.standard_normal(n)) for k in ("BTC", "ETH")}, index=idx)
+    nxt = np.roll(state, -1)                                           # le régime de demain (lookahead, uniquement pour planter)
+    base = nxt if informed else (np.random.default_rng(seed + 99).random(n) < 0.3).astype(int)
+    return {"c": c, "expo": pd.Series(np.where(base == 1, 0.3, 1.0), index=idx)}
+
+
+def overlay_idea(id_="V-01"):
+    def build_planted(p):
+        return p["expo"]
+    return sl.Idea(id_, "t", "h", "m", "d", "r", build_planted, rebal=7, cost_bps=10.0, kind="overlay")
+
+
+def test_overlay_accounting_is_exact():
+    idx = pd.date_range("2024-01-01", periods=10)
+    r = pd.Series(0.01, index=idx)
+    e = pd.Series(0.5, index=idx)
+    out, el = sl.overlay_returns(e, r, rebal=1, cost_bps=10.0)
+    assert out.iloc[0] == 0.0 and abs(out.iloc[1] - (0.5 * 0.01 - 0.5 * 10 / 1e4)) < 1e-12 and abs(out.iloc[2] - 0.5 * 0.01) < 1e-12
+
+
+def test_volmgmt_uses_only_the_past_and_never_levers():
+    from tradinglab.signal_ideas import build_volmgmt
+    p = regime_panel(1)
+    full = build_volmgmt(p)
+    part = build_volmgmt({"c": p["c"].iloc[:1500]})
+    pd.testing.assert_series_equal(full.iloc[:1500], part)
+    assert full.max() <= 1.0 and full.min() >= 0.0
+
+
+def test_overlay_passes_with_a_planted_warning_and_is_refused_on_noise(monkeypatch):
+    monkeypatch.setattr(sl, "OVERLAY_DESIGN", ("2019-01-01", "2024-12-31"))
+    st = sl.run_stage(overlay_idea("V-01"), regime_panel(2), "conception", n_null=40)
+    assert st["verdict"] == "PASSE" and st["sharpe"] > st["bh_sharpe"] + 0.2, st
+    # volatilité sans lien avec le rendement futur : le surcroît de Sharpe doit disparaître
+    st = sl.run_stage(overlay_idea("V-02"), regime_panel(3, informed=False), "conception", n_null=40)
+    assert st["verdict"] == "REFUSÉE"
+    with pytest.raises(PermissionError):
+        sl.run_stage(overlay_idea("V-02"), regime_panel(3, informed=False), "final", n_null=20)
