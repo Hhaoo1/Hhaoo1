@@ -40,8 +40,8 @@ def daily_close(coin: str) -> pd.Series:
     return s.iloc[:-1]                      # la bougie du jour n'est pas terminée
 
 
-def daily_funding(coin: str, pause: float = 0.15) -> pd.Series:
-    rows, start = [], 0
+def daily_funding(coin: str, pause: float = 0.15, start: int = 0) -> pd.Series:
+    rows = []
     while True:
         batch = _post({"type": "fundingHistory", "coin": coin, "startTime": start})
         if not batch:
