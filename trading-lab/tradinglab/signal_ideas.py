@@ -149,6 +149,12 @@ BACKLOG = [
     ("OI-01", "Variation de l'intérêt ouvert avec le prix", "NON TESTABLE maintenant : historique d'intérêt ouvert indisponible (Binance futures bloqué, Hyperliquid = valeur du moment seulement) ; un instantané quotidien est enregistré depuis le suivi (forward/oi) pour tester dans quelques mois"),
     ("SEASON-01", "Une seule hypothèse de saisonnalité déclarée (ex. week-end), pas un balayage des 168 heures", "TESTÉE : effet lundi sur BTC (voir rapport_season_2026-12-06.md)"),
     ("LIST-01", "Annonces de cotation / retrait de cryptos", "TESTÉE sous forme réduite : dérive après la cotation elle-même (annonces indisponibles) (voir rapport_listing_2026-12-06.md)"),
+    ("XMOM-01", "Momentum transversal à 28 jours (long 20 % forts, short 20 % faibles)", "CARTE ÉCRITE (signals/cartes_lot2.md) : moteur prêt"),
+    ("REV7-01", "Retour à la moyenne à 7 jours", "CARTE ÉCRITE (signals/cartes_lot2.md) : moteur prêt"),
+    ("TREND-01", "BTC+ETH détenus seulement au-dessus de la moyenne 100 jours (taille de position)", "CARTE ÉCRITE : moteur overlay prêt"),
+    ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "CARTE ÉCRITE : petite extension du moteur à faire avant"),
+    ("BAB-01", "Parier contre le bêta, neutre en bêta", "CARTE ÉCRITE : pondération neutre en bêta à coder + tester avant"),
+    ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "CARTE ÉCRITE : moteur de commutation à coder avant"),
 ]
 
 

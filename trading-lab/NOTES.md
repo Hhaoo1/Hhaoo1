@@ -136,3 +136,8 @@
 - Résultat : 390 événements ; la vente gagne dans 68 % des cas (médiane +18 %) mais la moyenne est +0,1 % : quelques squeezes énormes (GMT/STEPN x19 en 30 jours = -1872 %, YFI -465 %) effacent tout. Sans les 3 pires : +7 %. Sharpe 0,01, pire baisse -94 %. Meilleur que le hasard (p 0,002 : vendre un altcoin au hasard perd -26 % en moyenne sur la période) mais refusée par la règle. Examen final non lancé.
 - Lecture : « les nouvelles cotations baissent le plus souvent » est vrai, mais le gain est plafonné (100 %) et la perte ne l'est pas, avec un emprunt introuvable sur ces coins en pratique (hypothèse de portage déjà optimiste).
 - Registre : 10 essais, 0 validée. BACKLOG : plus de carte testable (OI-01 attend des données ; BASIS-01 non testable sur passé vierge).
+
+## Lot 2 d'idées (cartes seulement), 2026-12-06
+- 6 cartes écrites avant tout calcul dans `signals/cartes_lot2.md` : XMOM-01, REV7-01, TREND-01, BREADTH-01, BAB-01, DOMROT-01. Seuil du lot 0,05/6 = 0,0083. Rien n'a été testé.
+- Écartées d'emblée (déjà testées / données consommées / indisponibles) : paires ETH/BTC, asymétrie, funding contraire, effets de calendrier de fin de mois et halvings, on-chain.
+- À faire avant tout test : appliquer le seuil du lot aux moteurs overlay/season ; coder BAB (poids neutres en bêta) et la commutation, avec tests plantés. Les citations (Liu-Tsyvinski-Wu, Frazzini-Pedersen, Jegadeesh) sont de mémoire : à vérifier avant de s'y fier.
