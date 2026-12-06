@@ -24,3 +24,9 @@
 1. `funding_xs(fenêtre=3, k=3, rebal=7)` sur les 32 cryptos (voir plus haut).
 2. Enregistrement quotidien des bougies 1 h / 15 min / 1 min de toutes les cryptos (pour avoir un vrai historique des petites échelles dans 6 mois).
 3. Hypothèse à tester UNIQUEMENT sur données futures : `retour(n=240, z=1.5)` à 1 h, panier des 31 paires/BTC (aujourd'hui : Sharpe 0,24 à 10 pb, donc pas encore crédible).
+
+## Arbitrage triangulaire (2026-12-06)
+- Hyperliquid comptant : seulement 14 triangles possibles (HYPE en USDC/USDE/USDT0/USDH, BTC et ETH en USDC/USDH...), 2 à 3 assez liquides.
+- Mesure en direct 3 min (60 tours) : écart brut meilleur = -3,3 pb AVANT frais, jamais positif. L'écart entre acheteur et vendeur dépasse déjà l'écart de prix.
+- Les perpétuels sont tous cotés en dollars : pas de triangle possible entre perpétuels.
+- Piste non testée : arbitrage ENTRE plateformes (nécessite des comptes et des fonds sur chacune, délais de transfert).

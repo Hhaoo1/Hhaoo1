@@ -32,7 +32,8 @@ python run_lab.py candles                       # les figures de chandeliers pr�
 python run_lab.py intraday                      # que contient l'intérieur d'une bougie ? (bougies d'1 heure)
 python run_lab.py intraday-ideas                # heures gagnantes ? ajuster la taille selon la volatilité horaire ?
 python run_lab.py ratio                         # chaque crypto contre le BTC, de la grande à la petite bougie
-python -m pytest -q                             # 18 tests, dont « aucune stratégie ne regarde l'avenir »
+python run_lab.py triangle --minutes 3        # arbitrage triangulaire au comptant, mesure en direct (aucun ordre)
+python -m pytest -q                             # 21 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
 ## Comment il évite de se mentir
