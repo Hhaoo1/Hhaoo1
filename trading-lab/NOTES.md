@@ -97,3 +97,9 @@
 - Seuls les setups TERMINÉS (stop / objectif / 8 h écoulées) dont le signal est postérieur au début du suivi sont comptés. Les règles ne regardent que le passé (test de troncature), donc détecter après coup = décider en direct.
 - Jugement fixé : 120 jours ET >= 50 trades ; rendement net > 0, Sharpe > 0,5, baisse max > -25 %, t > 1,65 ; sinon abandonnée. Si validée : alors seulement un test DÉMO (testnet) avec clés de démonstration.
 - Attendu : refusée (historique -21 % jamais vu ; -0,06 R avant frais). PAS une exécution démo/testnet.
+
+## Amélioration du « liquidity sweep » (2026-12-06) : AUCUNE AMÉLIORATION RETENUE
+- Protocole : conception sur 2022-01 -> 2024-11 (jamais regardé ; 60 % choix / 40 % vérification), examen final UNIQUE sur 2024-12 -> 2026-12 (déjà vu avec la version d'origine). 12 variantes déclarées d'avance (stop minimal 0,05/0,4/0,7 %, R/R 2/3, zone 48/96).
+- Choisie : stop >= 0,7 %, R/R >= 3, zone 48. Vérification : 41 trades, +0,5 %, Sharpe 0,15, p = 0,27. Examen final : 32 trades, +0,2 %, Sharpe 0,06, p = 0,28. Refusée (trop peu de trades, aucune différence avec le hasard).
+- Constat clé : le gain brut moyen par trade est ~0 R pour TOUTES les variantes (-0,07 à +0,05). Élargir le stop supprime les frais (la perte) mais ne crée aucun avantage : on passe de très négatif à ~0. Version d'origine sur 2024-12 -> 2026-12 (capital remis à 200 au début) : 339 trades, -44 %.
+- Ne pas retester d'autres variantes sur ces données (elles sont toutes consommées). Le suivi futur reste la version d'origine, inchangée.

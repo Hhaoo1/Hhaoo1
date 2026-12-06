@@ -68,14 +68,14 @@ def _fetch(sym: str, start_ms: int, end_ms: int) -> pd.DataFrame:
     return df[["o", "h", "l", "c"]]
 
 
-def download(coins=COINS, cache: str = ".cache_smc", start: str = START) -> dict[str, pd.DataFrame]:
+def download(coins=COINS, cache: str = ".cache_smc", start: str = START, end_date: str | None = None, tag: str = "") -> dict[str, pd.DataFrame]:
     Path(cache).mkdir(exist_ok=True)
     now = int(time.time() * 1000)
-    end = now - now % 300_000
+    end = now - now % 300_000 if end_date is None else int(pd.Timestamp(end_date).timestamp() * 1000)
     s_ms = int(pd.Timestamp(start).timestamp() * 1000)
 
     def one(c):
-        f = Path(cache) / f"{c}_5m.csv.gz"
+        f = Path(cache) / f"{c}_5m{tag}.csv.gz"
         if f.exists():
             return c, pd.read_csv(f, index_col=0, parse_dates=True)
         df = _fetch(c + "USDT", s_ms, end)
@@ -135,16 +135,16 @@ def h1_bias(h1: pd.DataFrame) -> pd.Series:
     return pd.Series(bias, index=h1.index + pd.Timedelta(hours=1))
 
 
-def zones(m15: pd.DataFrame):
+def zones(m15: pd.DataFrame, zone_bars: int = ZONE_BARS):
     """(zone basse, zone haute) connues à la clôture de chaque M15 : plus bas des pivots bas / plus haut des pivots hauts des ZONE_BARS dernières bougies."""
     h, l = m15.h.to_numpy(), m15.l.to_numpy()
     N = len(h)
     (cph, ph, vh), (cpl, pl, vl) = pivots(h, l)
     lo, hi = np.full(N, np.inf), np.full(N, -np.inf)
     for c, p, v in zip(cpl, pl, vl):
-        lo[c:p + ZONE_BARS + 1] = np.minimum(lo[c:p + ZONE_BARS + 1], v)
+        lo[c:p + zone_bars + 1] = np.minimum(lo[c:p + zone_bars + 1], v)
     for c, p, v in zip(cph, ph, vh):
-        hi[c:p + ZONE_BARS + 1] = np.maximum(hi[c:p + ZONE_BARS + 1], v)
+        hi[c:p + zone_bars + 1] = np.maximum(hi[c:p + zone_bars + 1], v)
     lo[np.isinf(lo)], hi[np.isinf(hi)] = np.nan, np.nan
     idx = m15.index + pd.Timedelta(minutes=15)
     return pd.Series(lo, index=idx), pd.Series(hi, index=idx)
@@ -188,14 +188,30 @@ def resolve(o, h, l, c, f: int, entry: float, sl: float, tp1: float, tp2: float)
 
 
 # --------------------------------------------------------------------------- candidats (achats ; les ventes = miroir)
-def candidates_long(m5: pd.DataFrame, coin: str, side: int = 1) -> list[dict]:
+DEFAULT_CFG = dict(min_stop=MIN_STOP, min_rr=MIN_RR, zone_bars=ZONE_BARS)
+
+
+def prepare(m5: pd.DataFrame, zone_bars=(ZONE_BARS,)) -> dict:
+    """Calculs communs à toutes les variantes (structure, zones, ATR) : une seule fois par jeu de données."""
     m15, h1 = resample(m5, 15), resample(m5, 60)
     ends = m5.index + pd.Timedelta(minutes=5)
-    bias = h1_bias(h1).reindex(ends, method="ffill").fillna(0).to_numpy()
-    zl, zh = zones(m15)
-    zl, zh = zl.reindex(ends, method="ffill").to_numpy(), zh.reindex(ends, method="ffill").to_numpy()
-    o, h, l, c = (m5[k].to_numpy() for k in ("o", "h", "l", "c"))
-    a = atr(m5)
+    z = {}
+    for zb in zone_bars:
+        lo, hi = zones(m15, zb)
+        z[zb] = (lo.reindex(ends, method="ffill").to_numpy(), hi.reindex(ends, method="ffill").to_numpy())
+    return dict(index=m5.index, bias=h1_bias(h1).reindex(ends, method="ffill").fillna(0).to_numpy(), zones=z, atr=atr(m5),
+                o=m5.o.to_numpy(), h=m5.h.to_numpy(), l=m5.l.to_numpy(), c=m5.c.to_numpy())
+
+
+def mirror(m5: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({"o": -m5.o, "h": -m5.l, "l": -m5.h, "c": -m5.c}, index=m5.index)
+
+
+def candidates_long(m5: pd.DataFrame, coin: str, side: int = 1, cfg: dict | None = None, prep: dict | None = None) -> list[dict]:
+    cfg = {**DEFAULT_CFG, **(cfg or {})}
+    P = prep or prepare(m5, (cfg["zone_bars"],))
+    bias, (zl, zh), a = P["bias"], P["zones"][cfg["zone_bars"]], P["atr"]
+    o, h, l, c, index = P["o"], P["h"], P["l"], P["c"], P["index"]
     N = len(o)
     out, busy = [], -1
     for s in np.where((bias == 1) & (l < zl))[0]:
@@ -211,13 +227,13 @@ def candidates_long(m5: pd.DataFrame, coin: str, side: int = 1) -> list[dict]:
         entry, tp2 = zl[s], zh[k]
         sl = l[s:k + 1].min() - ATR_BUF * a[k]
         sf = (entry - sl) / abs(entry)                                   # abs : en miroir (ventes) les prix sont négatifs
-        if not (MIN_STOP <= sf <= MAX_STOP) or np.isnan(tp2):
+        if not (cfg["min_stop"] <= sf <= MAX_STOP) or np.isnan(tp2):
             busy = k
             continue
         risk = entry - sl
         r2 = (tp2 - entry) / risk
         net_rr = (r2 - costs_r(sf, [(1.0, MAKER_BPS)])) / (1 + costs_r(sf, [(1.0, SL_COST)]))
-        if r2 < MIN_RR or net_rr < MIN_RR:
+        if r2 < cfg["min_rr"] or net_rr < cfg["min_rr"]:
             busy = k
             continue
         tp1 = entry + risk
@@ -232,15 +248,16 @@ def candidates_long(m5: pd.DataFrame, coin: str, side: int = 1) -> list[dict]:
             busy = k + FILL_BARS
             continue
         r, ex, why = resolve(o, h, l, c, fill, entry, sl, tp1, tp2)
-        out.append(dict(coin=coin, side=side, t_signal=m5.index[k], t_fill=m5.index[fill], t_exit=m5.index[ex], entry=side * entry, sl=side * sl,
+        out.append(dict(coin=coin, side=side, t_signal=index[k], t_fill=index[fill], t_exit=index[ex], entry=side * entry, sl=side * sl,
                         tp1=side * tp1, tp2=side * tp2, stop_frac=sf, rr=r2, net_rr=net_rr, r=r, why=why))
         busy = ex
     return out
 
 
-def candidates(m5: pd.DataFrame, coin: str) -> list[dict]:
-    mirror = m5.rename(columns={"h": "l", "l": "h"}).assign(o=-m5.o, c=-m5.c, h=-m5.l, l=-m5.h)[["o", "h", "l", "c"]]
-    return candidates_long(m5, coin, 1) + candidates_long(mirror, coin, -1)
+def candidates(m5: pd.DataFrame, coin: str, cfg: dict | None = None, preps: tuple | None = None) -> list[dict]:
+    cfg = {**DEFAULT_CFG, **(cfg or {})}
+    pl, ps = preps or (prepare(m5, (cfg["zone_bars"],)), prepare(mirror(m5), (cfg["zone_bars"],)))
+    return candidates_long(m5, coin, 1, cfg, pl) + candidates_long(m5, coin, -1, cfg, ps)
 
 
 # --------------------------------------------------------------------------- compte
@@ -297,21 +314,16 @@ def shuffle_bars(d: dict[str, pd.DataFrame], seed: int) -> dict[str, pd.DataFram
         gap = np.concatenate([[0.0], gap])
         gp, bp, upp, dnp = gap[perm], body[perm], up[perm], dn[perm]
         gp[0] = 0.0
-        path = np.empty(n)
-        no, nc = np.empty(n), np.empty(n)
-        price = o[0]
-        for i in range(n):
-            no[i] = price * np.exp(gp[i])
-            nc[i] = no[i] * np.exp(bp[i])
-            price = nc[i]
+        lc = np.log(o[0]) + np.cumsum(gp + bp)                          # log des clôtures ; ouverture = clôture précédente + écart
+        no, nc = np.exp(lc - bp), np.exp(lc)
         out[c] = pd.DataFrame({"o": no, "h": no * np.exp(upp), "l": no * np.exp(dnp), "c": nc}, index=m.index)
     return out
 
 
-def run_all(d: dict[str, pd.DataFrame]) -> list[dict]:
+def run_all(d: dict[str, pd.DataFrame], cfg: dict | None = None, preps: dict | None = None) -> list[dict]:
     t = []
     for c, m in d.items():
-        t += candidates(m, c)
+        t += candidates(m, c, cfg, preps[c] if preps else None)
     return t
 
 
