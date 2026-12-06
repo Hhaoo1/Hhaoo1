@@ -91,3 +91,9 @@
 - Avant frais : -0,06 R par trade (aucun avantage) ; frais+glissement : -0,29 R par trade (stop moyen 0,41 % du prix). Achats/ventes : écart dans le bruit.
 - Un 1er run n'avait que des achats (bug de signe en miroir : stop divisé par un prix négatif). Corrigé + test, relancé : même conclusion. Le texte d'origine n'était pas modifié.
 - Non fait : exécution DEMO/testnet (clés d'API de démonstration + processus continu). Inutile tant que l'historique est négatif avant frais.
+
+## Suivi quotidien de la stratégie « liquidity sweep » : EN PLACE (2026-12-06, 19h34 UTC)
+- Lancé par `python run_lab.py forward`. Règles EXACTEMENT celles de smc_lab.py, aucune retouche permise. Journal en ajout seulement : forward/smc/trades.csv ; rapport : forward/smc/rapport.md ; bougies M5 enregistrées : forward/smc/bars ; panne : forward/smc/erreur.txt.
+- Seuls les setups TERMINÉS (stop / objectif / 8 h écoulées) dont le signal est postérieur au début du suivi sont comptés. Les règles ne regardent que le passé (test de troncature), donc détecter après coup = décider en direct.
+- Jugement fixé : 120 jours ET >= 50 trades ; rendement net > 0, Sharpe > 0,5, baisse max > -25 %, t > 1,65 ; sinon abandonnée. Si validée : alors seulement un test DÉMO (testnet) avec clés de démonstration.
+- Attendu : refusée (historique -21 % jamais vu ; -0,06 R avant frais). PAS une exécution démo/testnet.

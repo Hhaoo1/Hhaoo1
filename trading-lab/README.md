@@ -41,8 +41,8 @@ python run_lab.py mm-record --minutes 25        # enregistre carnet (meilleur pr
 python run_lab.py mm-report                     # MESURE du market making sur ces enregistrements (aucun ordre)
 python run_lab.py reverse-carry               # portage inversé (perpétuel acheté + comptant vendu à découvert), simulation
 python run_lab.py footprint --max-minutes 120   # ENREGISTRE le vrai footprint (transactions par bougie de 5 min et par niveau de prix), BTC ETH SOL
-python run_lab.py forward                       # SUIVI QUOTIDIEN fictif (funding_xs + portage inversé) + enregistrement des bougies (1 fois par jour)
-python -m pytest -q                             # 51 tests, dont « aucune stratégie ne regarde l'avenir »
+python run_lab.py forward                       # SUIVI QUOTIDIEN fictif (funding_xs + portage inversé + liquidity sweep) + enregistrement des bougies (1 fois par jour)
+python -m pytest -q                             # 54 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
 ## Comment il évite de se mentir
