@@ -110,11 +110,11 @@ def record_subdaily(coins: list[str], plan: dict = INTERVAL_COINS) -> dict:
 
 
 # ----------------------------------------------------------------------------- journal des décisions
-def log_decisions(R: pd.DataFrame, F: pd.DataFrame, path: Path, now: datetime | None = None) -> list:
+def log_decisions(R: pd.DataFrame, F: pd.DataFrame, path: Path, now: datetime | None = None, W: pd.DataFrame | None = None) -> list:
     """Ajoute au journal la décision du dernier jour complet (et marque « tardives » celles qui manquaient).
     Ne modifie JAMAIS une ligne existante. Renvoie la liste des dates ajoutées."""
     now = now or datetime.now(timezone.utc)
-    W = STRATEGY.weights(R, F)
+    W = STRATEGY.weights(R, F) if W is None else W      # W : poids décidés par une autre stratégie (même journal, mêmes règles anti-triche)
     path.parent.mkdir(parents=True, exist_ok=True)
     old = pd.read_csv(path, index_col=0, parse_dates=True) if path.exists() else None
     last = R.index[-1]
@@ -199,4 +199,10 @@ def run(record: bool = True) -> str:
     log_decisions(R, F, DIR / "decisions.csv")
     text = report(R, F, DIR / "decisions.csv", recorded)
     (DIR / "rapport.md").write_text(text)
+    try:                                              # une panne de ce second suivi ne doit pas casser le premier
+        from . import forward_rc
+        forward_rc.run(R, F, coins)
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "reverse_carry").mkdir(parents=True, exist_ok=True)
+        (DIR / "reverse_carry" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     return text

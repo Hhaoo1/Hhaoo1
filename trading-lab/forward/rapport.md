@@ -9,7 +9,7 @@ Début du suivi : 2026-12-05 · dernier jour de données : 2026-12-05 · décisi
 
 ## Données enregistrées aujourd'hui (nouvelles bougies)
 
-1h : +159968, 15m : +159968, 5m : +24995, 1m : +14997, funding_hourly : +23040
+1h : +256, 15m : +1056, 5m : +495, 1m : +1482, funding_hourly : +256
 
 ## Règle de jugement (fixée avant les résultats)
 

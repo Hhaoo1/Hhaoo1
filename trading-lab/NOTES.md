@@ -70,3 +70,9 @@
 - Verdict du juge : ✅ (Sharpe jamais vu 1,76, +8,8 % sur ~430 jours, pire baisse -0,9 %, p = 0,005).
 - MAIS : 92 % du gain vient de 3 cryptos (MEME 62 %), sans elles Sharpe -0,55 ; emprunt à 100 %/an => +0,4 % ; univers biaisé (cryptos liquides aujourd'hui) ; taille ignorée (28 à 86 $ de profondeur sur MEME/BIGTIME) ; hausse de +102 % en 7 j pendant une position.
 - À FAIRE avant d'y croire : lire le vrai taux d'emprunt et la disponibilité (compte Binance requis, non possible ici) ; suivi en direct comme funding_xs. Ne pas ajuster la règle sur ces mêmes données.
+
+## Suivi quotidien du PORTAGE INVERSÉ : EN PLACE (2026-12-06)
+- Lancé par `python run_lab.py forward` (après funding_xs). Journal en ajout seulement : forward/reverse_carry/decisions.csv ; rapport : forward/reverse_carry/rapport.md ; en cas de panne : forward/reverse_carry/erreur.txt (le suivi principal n'est pas bloqué).
+- Règle de décision fixée : financement 7 j < -50 %/an, poids égaux (plancher 3), univers figé (cryptos Hyperliquid empruntables sur Binance, 29). Emprunt SUPPOSÉ 30 %/an.
+- Jugement fixé : 120 jours à l'heure ET >= 20 jours en position ; net > 0, Sharpe > 0,5, baisse max > -25 %, t > 1,65 ; ET net > 0 avec emprunt 60 %/an ; ET net > 0 sans la crypto la plus gagnante. Sinon abandonné (ou « non concluant » s'il y a trop peu de jours en position).
+- 1re décision (clôture du 2026-12-05) : en position sur MEME seulement (33 %).

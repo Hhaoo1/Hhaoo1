@@ -38,8 +38,8 @@ python run_lab.py crossvenue --minutes 4        # écart de prix Hyperliquid (pe
 python run_lab.py flow                          # flux d'ordres par bougie (delta acheteurs/vendeurs), 20 cryptos, 4 échelles
 python run_lab.py reverse-carry               # portage inversé (perpétuel acheté + comptant vendu à découvert), simulation
 python run_lab.py footprint --max-minutes 120   # ENREGISTRE le vrai footprint (transactions par bougie de 5 min et par niveau de prix), BTC ETH SOL
-python run_lab.py forward                       # SUIVI QUOTIDIEN fictif + enregistrement des bougies (1 fois par jour)
-python -m pytest -q                             # 41 tests, dont « aucune stratégie ne regarde l'avenir »
+python run_lab.py forward                       # SUIVI QUOTIDIEN fictif (funding_xs + portage inversé) + enregistrement des bougies (1 fois par jour)
+python -m pytest -q                             # 43 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
 ## Comment il évite de se mentir
