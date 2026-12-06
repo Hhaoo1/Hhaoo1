@@ -234,3 +234,11 @@
 - Aperçu rétro (descriptif, non écrit au journal) sur les 90 derniers jours : +4,7 %/an (marge 25 %), +2,9 %/an (marge 100 %).
 - Règle de décision v1 inchangée (empreinte intacte) : ce suivi est un 6e suivi qui ne compte qu'après ses propres 120 jours (2027-04-04) ; la table de `decision` l'affiche à part.
 - Processus complet pour plus tard : signals/PROCESSUS_PORTAGE.md.
+
+## Bot de portage en MODE TEST, 2026-12-06 (à la demande de l'utilisateur)
+- `tradinglab/carry_bot.py` + `python run_lab.py carrybot [--mode dry|testnet] [--capital 200] [--confirm-testnet]`. Une plateforme (Hyperliquid) : UBTC/UETH au comptant acheté + BTC/ETH perpétuel vendu, 50/50, levier 1x (marge 100 %), réserve de 0,3 % pour frais/glissement (bug trouvé par test : sans réserve la 2e jambe était refusée).
+- Entrée si financement 30 j annualisé > frais aller-retour amortis (0,23 %) et 7 j > 0. Sorties : moyenne 7 j négative 14 jours de suite, marge < 50 %, perte de 25 % (arrête et crée un fichier STOP). Rééquilibrage si écart > 5 %.
+- Frais utilisés : barème de base officiel lu par l'API `userFees` (preneur 4,5 pb perpétuel, 7 pb comptant). Mesuré le même jour : écarts d'achat-vente 0,1 à 0,35 pb.
+- Sécurités codées : aucun mode réel, aucune fonction de retrait/transfert, testnet exige HL_ACCOUNT + HL_API_SECRET (clé agent de démo) + --confirm-testnet. Mode dry = aucun ordre, données publiques en lecture.
+- Non exécuté ici : l'adaptateur testnet (réseau testnet non autorisé, pas de clé, SDK non installé). Testés : logique, papier, état, arrêts (10 tests, total 110). Essai à blanc sur données réelles : 199,87 $ après frais d'entrée de 0,115 $.
+- ATTENTION règle de décision v1 : « aucune démo avant le verdict » (2027-04-04). Le bot n'est branché sur aucune tâche planifiée ; le lancer en testnet avant est une décision explicite de l'utilisateur, à consigner ici.
