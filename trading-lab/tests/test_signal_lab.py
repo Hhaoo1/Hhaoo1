@@ -341,3 +341,45 @@ def test_lot3_scores_use_only_the_past_and_volrev_flips_with_volume():
     q_lo.iloc[-7:] *= 0.1                                                  # volume faible -> prolongation
     ret7 = (c / c.shift(7) - 1).iloc[-1]
     assert np.allclose(si.build_volrev({"c": c, "qv": q_hi}).iloc[-1], -ret7) and np.allclose(si.build_volrev({"c": c, "qv": q_lo}).iloc[-1], ret7)
+
+
+def idio_panel(seed, mode):
+    """24 cryptos, bêtas variés. mode 'ivol' : le risque propre bas rapporte plus ; 'resmom' : l'alpha propre est persistant par blocs de 60 jours ; 'none' : bruit."""
+    rng = np.random.default_rng(seed)
+    n, k = 1500, 24
+    idx = pd.date_range("2020-01-01", periods=n, freq="D")
+    betas = rng.uniform(0.5, 1.5, k)
+    sd = np.linspace(0.01, 0.04, k)
+    m = rng.normal(0.0005, 0.03, n)
+    alpha = np.zeros((n, k))
+    if mode == "ivol":
+        alpha += ((0.04 - sd) * 0.15)[None, :]
+    if mode == "resmom":
+        alpha = np.repeat(rng.choice([-0.004, 0.004], (n // 60 + 1, k)), 60, axis=0)[:n]
+    r = m[:, None] * betas + alpha + rng.normal(0, 1, (n, k)) * sd
+    c = pd.DataFrame(100 * np.cumprod(1 + r, axis=0), index=idx, columns=[f"C{i}" for i in range(k)])
+    c["BTC"] = 100 * np.cumprod(1 + m)
+    return {"c": c}
+
+
+def test_ivol_and_resmom_engine_planted_and_noise(monkeypatch, tmp_path):
+    from tradinglab import signal_ideas as si
+    monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.csv")
+    monkeypatch.setattr(sl, "DESIGN", ("2020-06-01", "2023-12-31"))
+    mk = lambda i, f: sl.Idea(i, "t", "h", "m", "d", "r", f, rebal=7, quantile=0.2, cost_bps=10.0, scheme="beta", beta_fn=si.beta90)
+    assert sl.run_stage(mk("I-01", si.build_ivol), idio_panel(1, "ivol"), "conception", n_null=60)["verdict"] == "PASSE"
+    assert sl.run_stage(mk("I-02", si.build_ivol), idio_panel(2, "none"), "conception", n_null=60)["verdict"] == "REFUSÉE"
+    assert sl.run_stage(mk("R-01", si.build_resmom), idio_panel(3, "resmom"), "conception", n_null=60)["verdict"] == "PASSE"
+    assert sl.run_stage(mk("R-02", si.build_resmom), idio_panel(4, "none"), "conception", n_null=60)["verdict"] == "REFUSÉE"
+
+
+def test_ivol_resmom_use_only_the_past_and_weights_are_beta_neutral():
+    from tradinglab import signal_ideas as si
+    p = idio_panel(5, "ivol")
+    for f in (si.build_ivol, si.build_resmom):
+        pd.testing.assert_frame_equal(f(p).iloc[:400], f({"c": p["c"].iloc[:400]}))
+    S = si.build_ivol(p).iloc[::7]
+    B = si.beta90(p).reindex(index=S.index, columns=S.columns)
+    W = sl.weights_from_scores(S, 0.2, beta=B)
+    W = W[W.abs().sum(axis=1) > 0]
+    assert len(W) > 50 and np.allclose((W * B.clip(lower=sl.BETA_FLOOR).reindex(W.index).fillna(0)).sum(axis=1), 0, atol=1e-9)

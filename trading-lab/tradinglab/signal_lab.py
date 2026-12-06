@@ -47,6 +47,7 @@ class Idea:
     cost_bps: float = 10.0
     kill: str = "Sharpe net < 0,5 ou rendement net <= 0 ou p > seuil : abandon, on ne retouche pas la règle."
     caveats: str = ""
+    beta_fn: Callable | None = None           # idées « bêta » : fonction panel -> bêtas (poids) ; sinon le bêta est -score
     scheme: str = "dollar"                    # "dollar" (neutre en dollars) ou "beta" (neutre en bêta : le score est -bêta)
     assets: tuple = ("BTC", "ETH")            # idées « overlay » : actif(s) détenus (portefeuille équipondéré)
     kind: str = "ranking"                     # "ranking" (classement), "event" (déclencheurs ; `rebal` = détention en bougies) ou "overlay" (taille de position ; `rebal` = jours entre rééquilibrages)
@@ -55,6 +56,8 @@ class Idea:
     def spec_hash(self) -> str:
         src = inspect.getsource(self.build)
         parts = [self.hypothesis, self.rule, str(self.rebal), str(self.quantile), str(self.cost_bps), src]
+        if self.beta_fn is not None:                            # source de la fonction de bêta ajoutée seulement si elle existe (empreintes d'origine inchangées)
+            parts.append(inspect.getsource(self.beta_fn))
         if self.scheme != "dollar":
             parts.insert(0, "scheme=" + self.scheme)
         if self.assets != ("BTC", "ETH"):                       # actif différent du défaut = règle différente (défaut : empreintes d'origine inchangées)
@@ -240,7 +243,10 @@ def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: 
     period = DESIGN if stage == "conception" else FINAL
     S = idea.build(panel).reindex(panel["c"].index)
     R = panel["c"].pct_change()
-    beta = (-S) if idea.scheme == "beta" else None                       # idées « bêta » : le score est -bêta (bêta faible = acheter) ; le bêta sert à pondérer
+    beta = None
+    if idea.scheme == "beta":
+        beta = idea.beta_fn(panel).reindex(index=S.index, columns=S.columns) if idea.beta_fn is not None else -S
+    # idées « bêta » : sans beta_fn le score est -bêta (bêta faible = acheter) ; le bêta sert à pondérer les deux jambes
     r = portfolio(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1], beta)
     null = null_sharpes(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1], n_null, beta=beta)
     return _finish(idea, stage, period, stats(r), null, 0.05 / max(1, batch_size))

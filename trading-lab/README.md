@@ -38,7 +38,7 @@ python run_lab.py crossvenue --minutes 4        # écart de prix Hyperliquid (pe
 python run_lab.py flow                          # flux d'ordres par bougie (delta acheteurs/vendeurs), 20 cryptos, 4 échelles
 python run_lab.py smc                           # test de la stratégie « liquidity sweep » H1/M15/M5 sur BTC, ETH, SOL (200 USDT fictifs)
 python run_lab.py smc-improve                   # amélioration du liquidity sweep : conception 2022-2024, examen final unique 2024-2026
-python run_lab.py signals [--events|--overlay|--season|--listing|--lot2|--trend|--breadth|--bab|--domrot|--babwide|--lot3a]             # PROCÉDURE de nouveaux signaux : lot d'idées déclarées, conception puis examen final (registre signals/ledger.csv)
+python run_lab.py signals [--events|--overlay|--season|--listing|--lot2|--trend|--breadth|--bab|--domrot|--babwide|--lot3a|--lot3b]             # PROCÉDURE de nouveaux signaux : lot d'idées déclarées, conception puis examen final (registre signals/ledger.csv)
 python run_lab.py mm-record --minutes 25        # enregistre carnet (meilleur prix) + transactions Hyperliquid en direct
 python run_lab.py mm-report                     # MESURE du market making sur ces enregistrements (aucun ordre)
 python run_lab.py reverse-carry               # portage inversé (perpétuel acheté + comptant vendu à découvert), simulation

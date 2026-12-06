@@ -201,3 +201,10 @@
 - Descriptif : corrélation 0,53 avec XMOM-01 ; même érosion (2026 : -19 %). Le momentum/proximité-du-plus-haut passe la conception à cause du marché haussier 2020-2021 puis ne tient pas.
 - Registre : 24 lignes. Seule BAB-01 est passée sur deux examens, et BABWIDE-01 (sans biais de survie) l'a fortement affaiblie.
 - Restent du lot 3 : IVOL-01, RESMOM-01 (extension du moteur bêta), HOUR-01 (moteur horaire, plausibilité très faible).
+
+## Lot 3 : IVOL-01 et RESMOM-01, 2026-12-06 (seuil du lot 0,0083)
+- Moteur bêta étendu : champ `beta_fn` (bêta fourni séparément du score) ; empreintes inchangées pour les idées existantes (BAB-01 vérifiée par test) ; tests plantés (effet planté accepté, bruit refusé), sans anticipation, poids neutres en bêta.
+- IVOL-01 : Sharpe -0,17, -41 %, p 0,43 → REFUSÉE. Corrélation 0,25 avec BAB-01.
+- RESMOM-01 : conception Sharpe 1,69, +491 %, p 0,001 → PASSE ; examen final Sharpe -0,11, -13 %, p 0,265 → REFUSÉE. Corrélation 0,14 avec BAB-01.
+- Lecture : trois idées « momentum » (XMOM-01, HIGH90-01, RESMOM-01) passent 2020-2023 et échouent ensuite ; le faible risque propre n'existe pas (IVOL-01), donc BAB-01 n'est pas une preuve de « l'anomalie du faible risque » : encore une raison de se méfier de lui.
+- Registre : 27 lignes. Restent du lot 3 : HOUR-01.

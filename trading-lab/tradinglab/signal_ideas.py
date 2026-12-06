@@ -155,8 +155,8 @@ BACKLOG = [
     ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "TESTÉE : REFUSÉE à la conception (Sharpe 1,27 contre 1,06, mais baisse -55 % contre -49 % à exposition égale ; p 0,050 > 0,0083)"),
     ("BAB-01", "Parier contre le bêta, neutre en bêta", "TESTÉE : PASSE conception (Sharpe 2,06) ET examen final (Sharpe 0,79, p 0,014) ; fragile (emprunt non inclus, 2026 négative) : suivi futur à mettre en place (rapport_bab_2026-12-06.md)"),
     ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "TESTÉE : REFUSÉE à la conception (Sharpe 1,49 contre 1,21, mais p 0,020 > 0,0083) (rapport_domrot_2026-12-06.md)"),
-    ("IVOL-01", "Faible volatilité idiosyncratique (retirée de BTC), neutre en bêta", "CARTE ÉCRITE (signals/cartes_lot3.md) : extension du moteur bêta à coder"),
-    ("RESMOM-01", "Momentum résiduel à 28 jours, neutre en bêta", "CARTE ÉCRITE (signals/cartes_lot3.md) : extension du moteur bêta à coder"),
+    ("IVOL-01", "Faible volatilité idiosyncratique (retirée de BTC), neutre en bêta", "TESTÉE : REFUSÉE à la conception (Sharpe -0,17) (rapport_lot3b_ivol_resmom_2026-12-06.md)"),
+    ("RESMOM-01", "Momentum résiduel à 28 jours, neutre en bêta", "TESTÉE : passe la conception (Sharpe 1,69) puis REFUSÉE à l'examen final (Sharpe -0,11)"),
     ("HIGH90-01", "Proximité du plus haut sur 90 jours", "TESTÉE : passe la conception (Sharpe 1,73) puis REFUSÉE à l'examen final (Sharpe 0,23, p 0,098) (rapport_lot3a_high90_volrev_2026-12-06.md)"),
     ("VOLREV-01", "Inversion de 7 jours conditionnée au volume", "TESTÉE : REFUSÉE à la conception (Sharpe -0,52)"),
     ("BABWIDE-01", "Réplication de BAB-01 sur l'univers large sans biais de survie", "TESTÉE : REFUSÉE à la conception (Sharpe 0,57, pire baisse -47 %, p 0,085) ; l'univers sans survivants affaiblit fortement BAB-01 (rapport_babwide_2026-12-06.md)"),
@@ -564,3 +564,65 @@ def run_lot3a(n_null: int = 1000) -> str:
             row["final"] = sl.run_stage(idea, panel, "final", batch_size=1, n_null=n_null)
         rows.append(row)
     return report(rows, LOT2_SIZE, sl.read_ledger())
+
+
+def beta90(p):
+    """Bêta 90 j de chaque crypto contre BTC (pente de la régression des rendements quotidiens), fenêtre pleine ; BTC exclu."""
+    r = p["c"].pct_change()
+    m = r["BTC"]
+    return r.rolling(90).cov(m).div(m.rolling(90).var(), axis=0).drop(columns="BTC").reindex(columns=p["c"].columns)
+
+
+def build_ivol(p):
+    """Score = - écart-type du rendement idiosyncratique sur 90 jours = racine(max(0, variance - bêta^2 x variance de BTC)). Faible risque propre = acheter. BTC exclu."""
+    r = p["c"].pct_change()
+    m = r["BTC"]
+    b = beta90(p)
+    var = r.rolling(90).var()
+    idio = (var - b ** 2 * m.rolling(90).var().to_numpy()[:, None]).clip(lower=0) ** 0.5
+    return -idio.where(b.notna())
+
+
+def build_resmom(p):
+    """Score = somme sur 28 jours de (rendement quotidien - bêta 90 j x rendement de BTC). Fort rendement propre = acheter. BTC exclu."""
+    r = p["c"].pct_change()
+    b = beta90(p)
+    res = r.sub(b.mul(r["BTC"], axis=0))
+    return res.rolling(28).sum().where(b.notna())
+
+
+LOT3B_IDEAS = [
+    Idea("IVOL-01", "Faible volatilité idiosyncratique, neutre en bêta", "Les cryptos dont le risque PROPRE (hors marché BTC) est faible rapportent plus que celles dont le risque propre est fort.",
+         "Préférence pour la loterie et contraintes de levier : les actifs à risque propre élevé sont surpayés (Ang, Hodrick, Xing, Zhang 2006, actions, de mémoire). Distinct de LOWVOL-01 (refusée) : risque de marché retiré et bêta neutralisé.",
+         "Clôtures quotidiennes Binance (30 cryptos), BTC en référence et exclu du classement",
+         "Risque propre 90 j = racine(variance - bêta^2 x variance de BTC) ; score = -risque propre ; 20 % les plus faibles en long, 20 % les plus forts en short ; pondération neutre en bêta (bêta 90 j) comme BAB-01 ; 7 jours ; frais 10 pb ; une seule fenêtre.",
+         build_ivol, rebal=7, quantile=0.2, cost_bps=10.0, scheme="beta", beta_fn=beta90,
+         caveats="Proche de BAB-01 : à mesurer (corrélation). Biais de survie, comme BAB-01 : BABWIDE-01 a montré qu'il peut être fort sur ce type de panier."),
+    Idea("RESMOM-01", "Momentum résiduel à 28 jours, neutre en bêta", "Les cryptos dont le rendement PROPRE des 28 derniers jours (retiré du bêta x rendement de BTC) est le plus fort continuent à surperformer la semaine suivante.",
+         "Le momentum brut contient surtout un pari sur le marché ; le résiduel isole la sous-réaction à l'information propre à la crypto (Blitz, Huij, Martens 2011, actions, de mémoire).",
+         "Clôtures quotidiennes Binance (30 cryptos), BTC en référence et exclu du classement",
+         "Rendement résiduel 28 j = somme des (rendement - bêta 90 j x rendement de BTC) ; score = ce rendement ; 20 % les plus forts en long, 20 % les plus faibles en short ; pondération neutre en bêta ; 7 jours ; frais 10 pb ; une seule fenêtre (28).",
+         build_resmom, rebal=7, quantile=0.2, cost_bps=10.0, scheme="beta", beta_fn=beta90,
+         caveats="XMOM-01 et HIGH90-01 (momentum brut) ont échoué à l'examen final : la version résiduelle est moins exposée au marché mais subit la même concurrence. Biais de survie."),
+]
+
+
+def run_lot3b(n_null: int = 1000) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    rows = []
+    for idea in LOT3B_IDEAS:
+        row = dict(idea=idea, conception=sl.run_stage(idea, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
+        if row["conception"]["verdict"] == "PASSE":
+            row["final"] = sl.run_stage(idea, panel, "final", batch_size=1, n_null=n_null)
+        rows.append(row)
+    text = report(rows, LOT2_SIZE, sl.read_ledger())
+    R = panel["c"].pct_change()
+    S0 = build_bab(panel).reindex(panel["c"].index)
+    rb = sl.portfolio(S0, R, 7, 0.2, 10.0, "2020-10-01", None, -S0)
+    L = ["", "## Corrélation des rendements avec BAB-01 (descriptif, après les verdicts)", "", "| Idée | Corrélation (2020-10 → aujourd'hui) |", "|---|---|"]
+    for idea in LOT3B_IDEAS:
+        S = idea.build(panel).reindex(panel["c"].index)
+        r = sl.portfolio(S, R, 7, 0.2, 10.0, "2020-10-01", None, idea.beta_fn(panel).reindex(index=S.index, columns=S.columns))
+        L.append(f"| {idea.id} | {r.corr(rb):.2f} |")
+    return text + "\n" + "\n".join(L)
