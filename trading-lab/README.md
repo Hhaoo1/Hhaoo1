@@ -29,6 +29,7 @@ python run_lab.py multi --crypto                # 12 cryptos (frais 10 pb, finan
 python run_lab.py multi --hyperliquid          # prix + taux de financement publics d'Hyperliquid (lecture seule)
 python run_lab.py carry                        # portage : comptant + perpétuel vendeur (financement)
 python run_lab.py candles                       # les figures de chandeliers prédisent-elles le lendemain ?
+python run_lab.py intraday                      # que contient l'intérieur d'une bougie ? (bougies d'1 heure)
 python -m pytest -q                             # 15 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
