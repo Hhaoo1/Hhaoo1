@@ -1,0 +1,26 @@
+# Notes de projet (décisions à ne pas perdre)
+
+## À faire, validé par l'utilisateur (2026-12-06)
+**Suivi quotidien en argent fictif de `funding_xs(fenêtre=3, k=3, rebal=7)` sur les 32 cryptos Hyperliquid.**
+- Chaque jour : mise à jour des données (prix + financement), décision de la stratégie, gain/perte fictif, résumé, courbe cumulée.
+- But : obtenir 3 à 6 mois de données VRAIMENT nouvelles, qu'on n'a pas pu choisir après coup.
+- Pourquoi : sur l'historique (déc. 2023 → déc. 2026) la stratégie a Sharpe 0,95 hors échantillon mais p = 0,09 (> 0,05) ;
+  perdante en 2024 (-27 %) et 2025 (-13 %), gagnante en 2026 (+51 %) : dépend peut-être d'un régime.
+- Le suivi se construit APRÈS le dernier test demandé (stratégie mesurée en BTC + filtre « intérieur des bougies du BTC »).
+
+## Règles du projet
+- Argent fictif d'abord. Pas de levier. Jamais plus que ce qu'on accepte de perdre.
+- Le juge (60 % choix / 40 % jamais vu / comparaison au hasard) ne se modifie pas après avoir vu un résultat.
+- Toute variante testée est déclarée AVANT de regarder les résultats, et on les rapporte toutes.
+
+## Résultats du test « chaque crypto contre le BTC » (2026-12-06)
+- 31 cryptos/BTC, échelles 1 j, 4 h, 1 h, 15 min, règles déclarées à l'avance (retour à la moyenne, tendance, haut→bas), seuil corrigé 0,05/4.
+- AUCUNE échelle validée : 1 j p = 0,17 ; 4 h p = 0,08 ; 1 h p = 0,04 (non corrigé, et seulement 208 jours) ; 15 min p = 0,43 (52 jours).
+- Le meilleur cas à 1 h (COMP/BTC, Sharpe 3,4) est isolé : le panier des 31 paires avec la même règle fait Sharpe 0,24 à 10 pb et devient négatif à 20 pb.
+- Limite d'Hyperliquid : l'API ne renvoie que les 5 000 dernières bougies par échelle (4 h : 2,3 ans ; 1 h : 7 mois ; 15 min : 7 semaines ; 1 min : 4 jours).
+  => pour juger les petites échelles, il faut ENREGISTRER les bougies soi-même, jour après jour.
+
+## Suivi à construire (argent fictif)
+1. `funding_xs(fenêtre=3, k=3, rebal=7)` sur les 32 cryptos (voir plus haut).
+2. Enregistrement quotidien des bougies 1 h / 15 min / 1 min de toutes les cryptos (pour avoir un vrai historique des petites échelles dans 6 mois).
+3. Hypothèse à tester UNIQUEMENT sur données futures : `retour(n=240, z=1.5)` à 1 h, panier des 31 paires/BTC (aujourd'hui : Sharpe 0,24 à 10 pb, donc pas encore crédible).

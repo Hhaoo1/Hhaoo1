@@ -31,7 +31,8 @@ python run_lab.py carry                        # portage : comptant + perpétuel
 python run_lab.py candles                       # les figures de chandeliers prédisent-elles le lendemain ?
 python run_lab.py intraday                      # que contient l'intérieur d'une bougie ? (bougies d'1 heure)
 python run_lab.py intraday-ideas                # heures gagnantes ? ajuster la taille selon la volatilité horaire ?
-python -m pytest -q                             # 15 tests, dont « aucune stratégie ne regarde l'avenir »
+python run_lab.py ratio                         # chaque crypto contre le BTC, de la grande à la petite bougie
+python -m pytest -q                             # 18 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
 ## Comment il évite de se mentir
