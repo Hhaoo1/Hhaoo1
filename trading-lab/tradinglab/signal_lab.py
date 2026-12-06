@@ -232,6 +232,8 @@ def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: 
         return run_event_stage(idea, panel, stage, batch_size, n_null)
     if idea.kind == "overlay":
         return run_overlay_stage(idea, panel, stage, n_null, batch_size)
+    if idea.kind == "switch":
+        return run_switch_stage(idea, panel, stage, n_null, batch_size)
     if idea.kind == "season":
         return run_season_stage(idea, panel, stage, n_null)
     _guards(idea, stage)
@@ -377,3 +379,41 @@ def run_season_stage(idea: Idea, panel: dict, stage: str, n_null: int = 1000) ->
 
 DESIGN_SEASON = ("2019-01-01", "2023-12-31")
 FINAL_SEASON = ("2024-01-01", None)
+
+
+# --------------------------------------------------------------------------- idées « commutation » BTC <-> panier d'altcoins
+def switch_returns(sig: pd.Series, r_btc: pd.Series, r_alt: pd.Series, rebal: int, cost_bps: float) -> pd.Series:
+    """sig = 1 : tout en BTC ; 0 : tout dans le panier d'altcoins équipondéré (rééquilibré chaque jour, sans frais, comme la référence). Décidé à la clôture t, mis à jour tous les `rebal` jours,
+    appliqué au rendement de t+1. Frais : cost_bps sur chaque unité achetée ET sur chaque unité vendue (une bascule complète = 2 unités)."""
+    e = sig.iloc[::rebal].reindex(sig.index).ffill().fillna(1.0)
+    el = e.shift(1).fillna(1.0)
+    return el * r_btc + (1 - el) * r_alt - el.diff().abs().fillna(0.0) * 2 * cost_bps / 1e4
+
+
+def run_switch_stage(idea: Idea, panel: dict, stage: str, n_null: int = 400, batch_size: int = 1) -> dict:
+    """Critères : Sharpe >= Sharpe de la référence 50 % BTC / 50 % panier d'altcoins + 0,2 ; rendement net > 0 ; p <= 0,05 / lot contre le même signal décalé dans le temps (rotation) ; >= 300 jours."""
+    _guards(idea, stage)
+    period = OVERLAY_DESIGN if stage == "conception" else OVERLAY_FINAL
+    c = panel["c"]
+    R = c.pct_change()
+    r_btc, r_alt = R["BTC"], R.drop(columns="BTC").mean(axis=1)
+    sig = idea.build(panel).reindex(c.index)
+    sl_ = slice(period[0], period[1])
+    r = switch_returns(sig, r_btc, r_alt, idea.rebal, idea.cost_bps).loc[sl_]
+    ref = (0.5 * r_btc + 0.5 * r_alt).loc[sl_]
+    st, st_ref = stats(r), stats(ref)
+    alpha = 0.05 / max(1, batch_size)
+    null = []
+    for b in range(n_null):
+        rng = np.random.default_rng(31 + b)
+        sh = pd.Series(np.roll(sig.to_numpy(), int(rng.integers(len(sig) // 20, len(sig) - len(sig) // 20))), index=sig.index)
+        null.append(stats(switch_returns(sh, r_btc, r_alt, idea.rebal, idea.cost_bps).loc[sl_])["sharpe"])
+    p = (1 + sum(x >= st["sharpe"] for x in null)) / (n_null + 1)
+    ok = st["n_obs"] >= 300 and st["net_return"] > 0 and st["sharpe"] >= st_ref["sharpe"] + MIN_SHARPE_GAIN and p <= alpha
+    e = sig.iloc[::idea.rebal].reindex(sig.index).ffill().loc[sl_]
+    st.update(p_value=p, alpha=alpha, verdict="PASSE" if ok else "REFUSÉE", null_mean=float(np.mean(null)), n_trades=int((e.diff().abs() > 0).sum()),
+              bh_sharpe=st_ref["sharpe"], bh_return=st_ref["net_return"], bh_dd=st_ref["max_dd"], const_dd=0.0, const_return=0.0, const_sharpe=0.0, mean_exposure=float(e.mean()),
+              btc_sharpe=stats(r_btc.loc[sl_])["sharpe"], alt_sharpe=stats(r_alt.loc[sl_])["sharpe"])
+    _append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
+                 **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st.items() if k in COLS}))
+    return st

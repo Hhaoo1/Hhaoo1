@@ -273,3 +273,38 @@ def test_bab_passes_planted_effect_and_refuses_noise(monkeypatch, tmp_path):
     mk = lambda i: sl.Idea(i, "t", "h", "m", "d", "r", si.build_bab, rebal=7, quantile=0.2, cost_bps=10.0, scheme="beta")
     assert sl.run_stage(mk("B-01"), beta_panel(1, True), "conception", n_null=60)["verdict"] == "PASSE"
     assert sl.run_stage(mk("B-02"), beta_panel(2, False), "conception", n_null=60)["verdict"] == "REFUSÉE"
+
+
+def switch_panel(seed, planted):
+    """BTC + 14 altcoins. planted : par blocs de 90 jours, les altcoins (ou BTC) sont mieux orientés de +0,4 %/jour (la force relative PERSISTE)."""
+    rng = np.random.default_rng(seed)
+    n = 1800
+    idx = pd.date_range("2019-01-01", periods=n, freq="D")
+    m = rng.normal(0.0005, 0.03, n)
+    sign = np.repeat(rng.choice([-1.0, 1.0], n // 90 + 1), 90)[:n] if planted else np.zeros(n)
+    alts = m[:, None] + (sign * 0.004)[:, None] + rng.normal(0, 0.02, (n, 14))
+    btc = m + rng.normal(0, 0.01, n)
+    c = pd.DataFrame(100 * np.cumprod(1 + alts, axis=0), index=idx, columns=[f"A{i}" for i in range(14)])
+    c["BTC"] = 100 * np.cumprod(1 + btc)
+    return {"c": c}
+
+
+def test_switch_accounting_and_planted_persistence(monkeypatch, tmp_path):
+    from tradinglab import signal_ideas as si
+    # comptabilité exacte : bascule complète = 2 unités de frais
+    idx = pd.date_range("2024-01-01", periods=4, freq="D")
+    sig = pd.Series([1.0, 0.0, 0.0, 0.0], index=idx)
+    z = pd.Series(0.0, index=idx)
+    out = sl.switch_returns(sig, z, z, rebal=1, cost_bps=10.0)
+    assert abs(out.iloc[2] + 2 * 10 / 1e4) < 1e-12 and out.iloc[1] == 0 and out.iloc[3] == 0
+    monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.csv")
+    mk = lambda i: sl.Idea(i, "t", "h", "m", "d", "r", si.build_domrot, rebal=7, cost_bps=10.0, kind="switch")
+    assert sl.run_stage(mk("D-01"), switch_panel(1, True), "conception", n_null=60)["verdict"] == "PASSE"
+    assert sl.run_stage(mk("D-02"), switch_panel(2, False), "conception", n_null=60)["verdict"] == "REFUSÉE"
+
+
+def test_domrot_uses_only_the_past():
+    from tradinglab import signal_ideas as si
+    p = switch_panel(5, True)
+    full = si.build_domrot(p)
+    pd.testing.assert_series_equal(full.iloc[:300], si.build_domrot({"c": p["c"].iloc[:300]}))

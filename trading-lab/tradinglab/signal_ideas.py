@@ -154,7 +154,7 @@ BACKLOG = [
     ("TREND-01", "BTC+ETH détenus seulement au-dessus de la moyenne 100 jours (taille de position)", "TESTÉE : REFUSÉE à la conception (Sharpe 1,08 < 1,13 acheter-garder ; baisse -62 % contre -52 % à exposition égale)"),
     ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "TESTÉE : REFUSÉE à la conception (Sharpe 1,27 contre 1,06, mais baisse -55 % contre -49 % à exposition égale ; p 0,050 > 0,0083)"),
     ("BAB-01", "Parier contre le bêta, neutre en bêta", "TESTÉE : PASSE conception (Sharpe 2,06) ET examen final (Sharpe 0,79, p 0,014) ; fragile (emprunt non inclus, 2026 négative) : suivi futur à mettre en place (rapport_bab_2026-12-06.md)"),
-    ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "CARTE ÉCRITE : moteur de commutation à coder avant"),
+    ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "TESTÉE : REFUSÉE à la conception (Sharpe 1,49 contre 1,21, mais p 0,020 > 0,0083) (rapport_domrot_2026-12-06.md)"),
 ]
 
 
@@ -443,3 +443,34 @@ def run_bab(n_null: int = 1000) -> str:
     if row["conception"]["verdict"] == "PASSE":
         row["final"] = sl.run_stage(BAB, panel, "final", n_null=n_null)
     return report([row], LOT2_SIZE, sl.read_ledger())
+
+
+def build_domrot(p):
+    """Signal = 1 (BTC) si le rendement 30 j de BTC (clôture t-30 -> t) dépasse la moyenne des rendements 30 j des AUTRES cryptos mesurables ; 0 (panier d'altcoins) sinon.
+    Moins de 10 autres cryptos mesurables : 1 (BTC)."""
+    c = p["c"]
+    ret = c / c.shift(30) - 1
+    alts = ret.drop(columns="BTC")
+    n = alts.notna().sum(axis=1)
+    return ((ret["BTC"] > alts.mean(axis=1)) | (n < 10)).astype(float)
+
+
+DOMROT = Idea("DOMROT-01", "Rotation BTC <-> altcoins selon la force relative à 30 jours",
+              "Si BTC a battu le panier équipondéré des autres cryptos sur 30 jours, détenir BTC la semaine suivante ; sinon détenir le panier d'altcoins.",
+              "Cycles de « saison des altcoins » : le capital se déplace par vagues et la force relative persiste (sous-réaction de la rotation). Aucun mécanisme prouvé.",
+              "Clôtures quotidiennes Binance de 30 cryptos : BTC contre la moyenne des autres.",
+              "Signal à la clôture t : rendement 30 j de BTC > moyenne des rendements 30 j des autres cryptos mesurables ? alors 100 % BTC, sinon 100 % panier équipondéré des autres (rééquilibré chaque jour, sans frais) ; "
+              "décidé tous les 7 jours, appliqué au rendement du lendemain ; frais 10 pb par unité achetée et par unité vendue ; une seule fenêtre (30). "
+              "Référence : 50 % BTC / 50 % panier. Critères : Sharpe >= référence + 0,2 ; net > 0 ; p <= 0,05 / 6 contre le signal décalé dans le temps ; >= 300 jours.",
+              build_domrot, rebal=7, cost_bps=10.0, kind="switch",
+              caveats="Biais de survie : le panier d'altcoins ne contient que des cryptos encore actives et appartient à une période où elles sont apparues une à une (14 cryptos mesurables mi-2019) : il est FORTEMENT flatté, donc un résultat favorable aux altcoins serait suspect. "
+                      "Le rééquilibrage quotidien du panier n'a pas de frais (comme la référence). Peu d'épisodes indépendants (~3 cycles).")
+
+
+def run_domrot(n_null: int = 400) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    row = dict(idea=DOMROT, conception=sl.run_stage(DOMROT, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
+    if row["conception"]["verdict"] == "PASSE":
+        row["final"] = sl.run_stage(DOMROT, panel, "final", n_null=n_null)
+    return report_overlay([row], sl.read_ledger())

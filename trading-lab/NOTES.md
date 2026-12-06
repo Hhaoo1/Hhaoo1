@@ -174,3 +174,9 @@
 - Rapport : forward/bab/rapport.md avec trois lignes (emprunt de la jambe courte 0 / 30 / 60 %/an). Jugement possible à partir de 120 jours : sans emprunt Sharpe >= 0,5, net > 0, DD >= -35 %, t > 1,65 ; et on regarde si le rendement reste positif à 30 %.
 - Première décision (clôture 2026-12-05) : long TRX, ATOM, ALGO, XLM, MANA ; short DOGE, FIL, NEAR, AXS, UNI.
 - Démo sur un échangeur (testnet) : pas fait. Il faudrait des clés de démo créées par l'utilisateur ; les prix et la profondeur d'un testnet ne sont pas ceux du marché réel, donc ce n'est pas un meilleur test que le papier ; utile seulement pour tester la plomberie des ordres.
+
+## Lot 2 : DOMROT-01 (rotation BTC <-> altcoins), 2026-12-06 : REFUSÉE
+- Moteur « commutation » ajouté (kind="switch", frais sur chaque unité achetée et vendue, hasard = signal décalé dans le temps), testé avant : comptabilité exacte, effet planté accepté, bruit refusé, signal sans anticipation.
+- Conception 2019-2023 : Sharpe 1,49 (+7457 %, pire baisse -78 %) contre 1,21 pour la référence 50/50 (gain +0,28 ≥ 0,2) ; p 0,020 > seuil du lot 0,0083 → REFUSÉE. Examen final non lancé. BTC seul 1,06, panier altcoins seul 1,22.
+- Biais de survie du panier d'altcoins : résultat favorable aux altcoins = suspect de toute façon.
+- Lot 2 terminé : XMOM-01 refusée (final), REV7-01 refusée, TREND-01 refusée, BREADTH-01 refusée, BAB-01 PASSE (suivi futur en cours), DOMROT-01 refusée. Registre : 19 lignes.
