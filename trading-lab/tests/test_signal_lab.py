@@ -220,3 +220,9 @@ def test_lot2_scores_use_only_the_past():
         full = idea.build({"c": c})
         cut = idea.build({"c": c.iloc[:90]})
         pd.testing.assert_frame_equal(full.iloc[:90], cut)
+
+
+def test_overlay_threshold_scales_with_batch_size(monkeypatch, tmp_path):
+    monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.csv")
+    st = sl.run_stage(overlay_idea("V-09"), regime_panel(2), "conception", batch_size=6, n_null=30)
+    assert abs(st["alpha"] - 0.05 / 6) < 1e-12

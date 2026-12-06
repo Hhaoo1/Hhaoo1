@@ -147,3 +147,9 @@
 - XMOM-01 : conception 2020-10..2023-12 Sharpe 1,50, +312 %, pire baisse -19 %, p 0,001 => PASSE ; examen final 2024-01.. : Sharpe -0,19, -19 %, p 0,29 => REFUSÉE. L'idée est close.
 - Décomposition par année (descriptive, après coup, ne change pas le verdict) : 2021 Sharpe 2,61 (+204 %) ; 2022 0,64 ; 2023 0,78 ; 2024 0,37 ; 2025 -0,08 ; 2026 -1,06. La conception reposait surtout sur 2021 ; l'avantage s'est érodé ensuite (idée connue, capital qui l'arbitre ?). Biais de survie favorable au momentum dans toutes les périodes.
 - Registre : 12 essais, 0 idée validée. Restent TREND-01, BREADTH-01, BAB-01, DOMROT-01 (seuil du lot à appliquer aux moteurs overlay/commutation).
+
+## Lot 2 : TREND-01 (BTC+ETH au-dessus de la moyenne 100 jours), 2026-12-06 : REFUSÉE
+- Moteur overlay : le seuil du lot (0,05/6) s'applique désormais via batch_size (test ajouté). Anciennes entrées du registre inchangées.
+- Conception 2019-2023 : exposition moyenne 55 %, Sharpe géré 1,08 contre 1,13 pour acheter-garder (gain exigé +0,2) ; pire baisse -62 % contre -52 % pour la référence à exposition égale 55 % (PIRE que de détenir moins sans signal) ; rendement +846 % contre +1469 % ; p 0,19. Examen final non lancé.
+- Lecture : la moyenne 100 jours sort après les chutes (retard) et rentre après les rebonds ; en crypto les hausses rapides sont coupées. Même conclusion que pour VOLMGMT-01 : le filtre ne bat pas la simple réduction de taille.
+- Registre : 13 essais, 0 validée. Restent BREADTH-01, BAB-01, DOMROT-01.

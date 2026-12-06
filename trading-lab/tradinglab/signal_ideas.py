@@ -151,7 +151,7 @@ BACKLOG = [
     ("LIST-01", "Annonces de cotation / retrait de cryptos", "TESTÉE sous forme réduite : dérive après la cotation elle-même (annonces indisponibles) (voir rapport_listing_2026-12-06.md)"),
     ("XMOM-01", "Momentum transversal à 28 jours (long 20 % forts, short 20 % faibles)", "TESTÉE : passe la conception (Sharpe 1,50, p 0,001) puis REFUSÉE à l'examen final (Sharpe -0,19) (rapport_lot2_xmom_rev7_2026-12-06.md)"),
     ("REV7-01", "Retour à la moyenne à 7 jours", "TESTÉE : REFUSÉE à la conception (Sharpe -0,60)"),
-    ("TREND-01", "BTC+ETH détenus seulement au-dessus de la moyenne 100 jours (taille de position)", "CARTE ÉCRITE : moteur overlay prêt"),
+    ("TREND-01", "BTC+ETH détenus seulement au-dessus de la moyenne 100 jours (taille de position)", "TESTÉE : REFUSÉE à la conception (Sharpe 1,08 < 1,13 acheter-garder ; baisse -62 % contre -52 % à exposition égale)"),
     ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "CARTE ÉCRITE : petite extension du moteur à faire avant"),
     ("BAB-01", "Parier contre le bêta, neutre en bêta", "CARTE ÉCRITE : pondération neutre en bêta à coder + tester avant"),
     ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "CARTE ÉCRITE : moteur de commutation à coder avant"),
@@ -359,3 +359,30 @@ def run_lot2(n_null: int = 1000) -> str:
             row["final"] = sl.run_stage(idea, panel, "final", batch_size=1, n_null=n_null)
         rows.append(row)
     return report(rows, LOT2_SIZE, sl.read_ledger())
+
+
+def build_trend(p):
+    """Portefeuille 50 % BTC / 50 % ETH rééquilibré chaque jour ; exposition = 1 si son indice est au-dessus de sa moyenne mobile 100 jours (clôture t), sinon 0. Avant 100 jours d'historique : 0."""
+    r = p["c"][["BTC", "ETH"]].pct_change().mean(axis=1)
+    idx = (1 + r.fillna(0)).cumprod()
+    return (idx > idx.rolling(100).mean()).astype(float)
+
+
+TREND = Idea("TREND-01", "Suivi de tendance BTC+ETH (taille de position)",
+             "Détenir BTC+ETH seulement quand leur indice est au-dessus de sa moyenne 100 jours réduit la perte maximale sans détruire le rendement.",
+             "Les tendances crypto durent (marchés baissiers longs, hausses auto-entretenues) : c'est de la gestion du risque, pas de la prédiction fine. VOLMGMT-01 a échoué car la volatilité réagit trop tard ; ici on teste la tendance.",
+             "Clôtures quotidiennes Binance BTC et ETH (portefeuille 50 % / 50 %)",
+             "Exposition 1 si l'indice du portefeuille > moyenne mobile 100 jours (clôture t), sinon 0 ; mise à jour tous les 7 jours ; appliquée au rendement du lendemain ; frais 10 pb par changement ; une seule fenêtre (100). "
+             "Critères : Sharpe géré >= Sharpe acheter-garder + 0,2 ; baisse maximale <= 0,8 x celle de la référence à exposition égale ; rendement net > 0 ; p <= 0,05 / 6 (lot 2) ; >= 300 jours.",
+             build_trend, rebal=7, cost_bps=10.0, kind="overlay",
+             caveats="2019-2023 ne contient qu'environ 3 cycles : peu d'épisodes indépendants, donc statistiquement fragile même en cas de réussite. Un seul épisode de krach bien évité suffit à faire passer le critère de baisse.")
+
+
+def run_trend(n_null: int = 400) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    idea = TREND
+    row = dict(idea=idea, conception=sl.run_stage(idea, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
+    if row["conception"]["verdict"] == "PASSE":
+        row["final"] = sl.run_stage(idea, panel, "final", n_null=n_null)
+    return report_overlay([row], sl.read_ledger())
