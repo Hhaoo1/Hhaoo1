@@ -35,6 +35,8 @@ def main() -> int:
     mr = sub.add_parser("mm-record", help="enregistre en direct carnet + transactions Hyperliquid (pour mesurer le market making)")
     mr.add_argument("--minutes", type=float, default=20.0)
     sub.add_parser("mm-report", help="mesure du market making sur les enregistrements (aucun ordre)")
+    sm = sub.add_parser("smc", help="test de la stratégie liquidity sweep H1/M15/M5 sur BTC, ETH, SOL (200 USDT fictifs)")
+    sm.add_argument("--null", type=int, default=100)
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -108,6 +110,11 @@ def main() -> int:
     if a.cmd == "mm-report":
         from tradinglab import mm_rec, mm_sim
         print(mm_sim.report(mm_rec.COINS))
+        return 0
+
+    if a.cmd == "smc":
+        from tradinglab import smc_lab
+        print(smc_lab.run(a.null))
         return 0
 
     if a.cmd == "ratio":

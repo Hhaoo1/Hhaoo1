@@ -84,3 +84,10 @@
 - MEME : écart 24 pb ; positif seulement en tête de file d'attente (irréaliste) ; négatif en « milieu » et « derrière » (sélection adverse).
 - LIMITES : 25 min, un seul créneau, une seule session ; file d'attente inconnue ; frais réels non vérifiés ; sortie du stock simplifiée. Données : ~1,5 Mo / 25 min (trop lourd pour un suivi permanent dans git).
 - Conclusion : pas de market making pour un particulier ici. À rouvrir seulement avec frais maker <= 0 (rebate) vérifiés ET latence < 50 ms.
+
+## Stratégie « liquidity sweep » (H1 biais -> M15 zone -> M5 sweep + confirmation), BTC/ETH/SOL : REFUSÉE (2026-12-06)
+- Texte d'origine traduit en règles exactes AVANT résultat (en-tête de smc_lab.py), une seule version, rien à choisir. 2 ans de M5 Binance (comptant, proxy).
+- Résultat : 355 setups en 2 ans, jamais vu 122 trades, -21 % (200 USDT -> ~158), Sharpe -3,35, p = 0,72 (pire que le hasard, bougies mélangées).
+- Avant frais : -0,06 R par trade (aucun avantage) ; frais+glissement : -0,29 R par trade (stop moyen 0,41 % du prix). Achats/ventes : écart dans le bruit.
+- Un 1er run n'avait que des achats (bug de signe en miroir : stop divisé par un prix négatif). Corrigé + test, relancé : même conclusion. Le texte d'origine n'était pas modifié.
+- Non fait : exécution DEMO/testnet (clés d'API de démonstration + processus continu). Inutile tant que l'historique est négatif avant frais.

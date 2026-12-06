@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .cache_hl/
 .cache_flow/
+.cache_smc/
