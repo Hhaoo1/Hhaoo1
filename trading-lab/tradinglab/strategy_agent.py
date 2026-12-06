@@ -95,4 +95,6 @@ def candidates() -> list[Strategy]:
     for n in (2, 3, 5, 14):
         for lo in (10, 20, 30):
             out.append(rsi_revert(n, lo))
+    from .ml_agent import ml_candidates   # import tardif : évite une dépendance circulaire
+    out += ml_candidates()
     return out

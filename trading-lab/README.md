@@ -7,7 +7,8 @@ Idée : un **chef** coordonne des **agents spécialisés**. Leur travail le plus
 |---|---|---|
 | Chef | `tradinglab/master.py` | Orchestre tout et décide |
 | Données | `tradinglab/data_agent.py` | CSV, Yahoo Finance, données simulées |
-| Stratégie | `tradinglab/strategy_agent.py` | 46 stratégies « mêmes règles chaque jour » (entrée ouverture, sortie clôture) |
+| Stratégie | `tradinglab/strategy_agent.py` | 52 stratégies (dont 6 d'apprentissage) « mêmes règles chaque jour » (entrée ouverture, sortie clôture) |
+| Apprentissage | `tradinglab/ml_agent.py` | Régression ridge « walk-forward » (ré-entraînée toutes les 21 séances sur le passé seulement) : 6 variantes, jugées par le même Test |
 | Test | `tradinglab/test_agent.py` | Apprentissage 60 % / jamais vu 40 %, comparaison au hasard pur |
 | Risque | `tradinglab/risk_agent.py` | Pas de levier, coupe-circuit à -15 %, veto sur les ordres |
 | Exécution | `tradinglab/execution_agent.py` | Argent fictif seulement (simulateur local ou compte démo Alpaca) |
