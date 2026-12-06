@@ -28,6 +28,8 @@ def main() -> int:
     fl = sub.add_parser("flow", help="flux d'ordres par bougie (delta acheteurs/vendeurs), footprint allégé")
     fl.add_argument("--null", type=int, default=120)
     fl.add_argument("--cost-bps", type=float, default=10.0)
+    fp = sub.add_parser("footprint", help="enregistre les transactions Binance par bougie de 5 min et par niveau de prix (vrai footprint)")
+    fp.add_argument("--max-minutes", type=float, default=120.0)
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -81,6 +83,11 @@ def main() -> int:
     if a.cmd == "flow":
         from tradinglab import flow_lab
         print(flow_lab.run(a.null, a.cost_bps))
+        return 0
+
+    if a.cmd == "footprint":
+        from tradinglab import footprint_rec
+        print(footprint_rec.run(max_minutes=a.max_minutes))
         return 0
 
     if a.cmd == "ratio":

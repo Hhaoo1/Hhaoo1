@@ -57,3 +57,10 @@
 - Version testée : delta par bougie (volume acheté au marché, fourni par les bougies Binance), 20 cryptos, 1d/4h/1h/15m, 11 règles, même juge, frais 10 pb. Aucune échelle validée.
 - Observation NON validée : « suivre le delta » sur de longues fenêtres (~1 semaine) est positif AVANT frais sur les 4 échelles sur la période jamais vue (+0,6 à +1,3), mais cette période est baissière (acheter-garder -0,6 à -0,9) donc c'est peut-être juste une position vendeuse ; et l'apprentissage choisissait « contrer ». Régime dépendant. Ne pas retester sur les mêmes données.
 - Footprint complet (par niveau de prix) : seulement possible en enregistrant les transactions en direct (processus continu), pas fait.
+
+## Vrai footprint : ENREGISTREMENT EN PLACE (2026-12-06)
+- `python run_lab.py footprint` : transactions Binance (comptant) BTC, ETH, SOL, regroupées par bougie de 5 min et par niveau de prix (tranches de 2 pb), achats/ventes agressifs et nombre de transactions.
+  Rattrapage sans trou (reprise à l'identifiant de la dernière transaction, état dans forward/footprint/state.json), bougies complètes seulement, ajout seulement.
+- Rattrapage rapide (BTC : ~6 h de données en 10 min), donc un passage quotidien suffit. ~50 à 100 Ko compressés par crypto et par jour.
+- Démarrage : 2026-12-06 00:00 UTC. Rien n'est testé : on attend au moins 3 à 6 mois avant de juger.
+- Règles à déclarer AVANT de regarder les données (à écrire dans ce fichier avant le premier test) : déséquilibres par niveau, absorption, point de contrôle, divergence.
