@@ -111,3 +111,9 @@
   MAXLOT-01 refusée, LOWVOL-01 refusée, VOLSHOCK-01 refusée, TAKER-01 passe la conception (Sharpe 1,0, p 0,00995) puis REFUSÉE à l'examen final (Sharpe 0,24, p 0,08) = retour à la moyenne.
   ILLIQ-01 : Sharpe 1,89, +480 %, p 0,005, mais perte maximale -37 % (seuil -35 %) => REFUSÉE par la règle écrite. Non retestée, non « réparée ». Suspecte : coûts réels bien supérieurs à 10 pb sur les cryptos illiquides, bulle 2021, biais de survie.
 - Ne pas rouvrir ces idées en retouchant les paramètres. Prochaines cartes : voir BACKLOG dans signal_ideas.py.
+
+## Carte du BACKLOG : LIQCASC-01 (rebond après chute brutale à volume anormal), 2026-12-06 : REFUSÉE
+- BASIS-01 (1re du BACKLOG) NON testée : trop proche de funding_xs et mêmes données Hyperliquid (depuis 2023) déjà consommées => pas de passé vierge (filtre de plausibilité de la procédure).
+- LIQCASC-01 : bougies horaires BTC/ETH/SOL Binance ; déclencheur |mouvement| >= 3 écarts-types ET volume >= 3 x médiane ; entrée ouverture t+1, sortie t+6 h ; frais 8 pb par côté ; règle gelée avant le test.
+- Conception 2022-01..2024-11 : 952 trades, -0,20 % net par trade (= environ -0,04 % brut + 0,16 % de frais), Sharpe -1,05, p = 0,22. Examen final non lancé (interdit par le code après un échec).
+- Moteur « événements » ajouté à signal_lab.py (kind="event"), empreintes des 5 idées précédentes inchangées (vérifié par test).

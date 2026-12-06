@@ -42,6 +42,7 @@ def main() -> int:
     si.add_argument("--null-final", type=int, default=80)
     sg = sub.add_parser("signals", help="procédure de nouvelles idées de signaux : lot d'idées déclarées, conception puis examen final")
     sg.add_argument("--null", type=int, default=200)
+    sg.add_argument("--events", action="store_true", help="idées « événements » (LIQCASC-01...) au lieu du lot de classements")
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -129,7 +130,7 @@ def main() -> int:
 
     if a.cmd == "signals":
         from tradinglab import signal_ideas
-        print(signal_ideas.run(a.null))
+        print(signal_ideas.run_events(a.null) if a.events else signal_ideas.run(a.null))
         return 0
 
     if a.cmd == "ratio":

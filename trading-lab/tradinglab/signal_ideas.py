@@ -64,10 +64,32 @@ IDEAS = [
 ]
 
 
+def build_liqcasc(p):
+    """Déclencheur à la clôture de la bougie horaire t : chute (ou hausse) de plus de 3 écarts-types ET volume au moins 3 fois sa médiane des 168 h précédentes.
+    Chute -> ACHAT (+1) ; hausse -> VENTE (-1) : on parie sur le retour. Les écarts-types et la médiane excluent la bougie t."""
+    r = p["c"] / p["o"] - 1
+    z = r / r.shift(1).rolling(168).std()
+    vr = p["v"] / p["v"].shift(1).rolling(168).median()
+    big = vr >= 3
+    return ((z <= -3) & big).astype(float) - ((z >= 3) & big).astype(float)
+
+
+LIQCASC = Idea("LIQCASC-01", "Rebond après chute brutale à volume anormal",
+               "Après une bougie horaire extrême (|mouvement| >= 3 écarts-types) avec un volume >= 3 fois sa médiane, le prix revient en partie sur les 6 heures suivantes (chute -> hausse, hausse -> baisse).",
+               "Les liquidations forcées et les paniques vendent sans regarder le prix : leur impact est temporaire. Celui qui fournit de la liquidité à ce moment est payé par ceux qui sont forcés de vendre. "
+               "Risque : une vraie mauvaise nouvelle fait continuer la chute (momentum) ; l'effet peut avoir disparu avec la concurrence des teneurs de marché rapides.",
+               "Bougies horaires Binance (comptant) BTC, ETH, SOL : ouverture, clôture, volume",
+               "Déclencheur à la clôture de t : |rendement ouverture->clôture| >= 3 écarts-types (168 h précédentes) ET volume >= 3 x médiane (168 h précédentes). "
+               "Entrée au marché à l'ouverture de t+1, sortie à la clôture de t+6 h, une position par crypto, 20 % du capital par trade, frais 8 pb par côté (5 pb + 3 pb de glissement).",
+               build_liqcasc, rebal=6, cost_bps=8.0, kind="event",
+               caveats="Comptant au lieu de perpétuel ; frais supposés ; événements rares (peu de trades) ; plusieurs cryptos très corrélées sont déclenchées en même temps.")
+EVENT_IDEAS = [LIQCASC]
+
+
 # Idées à tester ensuite (pas encore implémentées ; carte à remplir avant de coder). « Données » = ce qu'il manque.
 BACKLOG = [
-    ("BASIS-01", "Prime du perpétuel (premium) comme prédicteur du lendemain", "premium horaire déjà enregistré (forward/funding_hourly) : attendre quelques mois"),
-    ("LIQCASC-01", "Rebond après une chute brutale avec volume anormal (proxy de liquidations en cascade)", "bougies M5 déjà téléchargées 2022-2026 ; règle à déclarer"),
+    ("BASIS-01", "Prime du perpétuel (premium) comme prédicteur du lendemain", "NON TESTÉE : trop proche de funding_xs et mêmes données Hyperliquid (depuis 2023) déjà consommées : pas de passé vierge. Seulement via le suivi futur."),
+    ("LIQCASC-01", "Rebond après une chute brutale avec volume anormal (proxy de liquidations en cascade)", "TESTÉE (voir rapport_liqcasc_2026-12-06.md)"),
     ("VOLMGMT-01", "Exposition à BTC/ETH réduite quand la volatilité prévue monte (gestion par la volatilité)", "prix seulement ; c'est de la taille de position, pas un avantage de direction"),
     ("OI-01", "Variation de l'intérêt ouvert avec le prix", "historique d'intérêt ouvert indisponible ici : commencer à l'enregistrer"),
     ("SEASON-01", "Une seule hypothèse de saisonnalité déclarée (ex. week-end), pas un balayage des 168 heures", "prix seulement ; fort risque de hasard si on balaie"),
@@ -111,3 +133,39 @@ def run(n_null: int = 200) -> str:
         if r["conception"]["verdict"] == "PASSE":
             r["final"] = sl.run_stage(r["idea"], panel, "final", n_null=n_null)
     return report(rows, len(IDEAS), sl.read_ledger())
+
+
+def report_events(rows: list[dict], ledger: pd.DataFrame) -> str:
+    L = ["# Idée « événement » testée avec la procédure", ""]
+    for r in rows:
+        i, c, f = r["idea"], r["conception"], r.get("final")
+        L += [f"## {i.id} · {i.title}", "", f"- Hypothèse : {i.hypothesis}", f"- Mécanisme : {i.mechanism}", f"- Règle (gelée avant le test) : {i.rule}", "",
+              "| Étape | Période | Trades | Sharpe | Rendement | Pire baisse | t | Hasard (Sharpe moyen) | p | Verdict |", "|---|---|---|---|---|---|---|---|---|---|"]
+        L.append(f"| Conception | 2022-01 → 2024-11 | {c['n_trades']} | {c['sharpe']:.2f} | {c['net_return']:+.1%} | {c['max_dd']:.1%} | {c['t_stat']:+.2f} | {c['null_mean']:.2f} | {c['p_value']:.3f} | **{c['verdict']}** |")
+        if f:
+            L.append(f"| Examen final | 2024-12 → aujourd'hui | {f['n_trades']} | {f['sharpe']:.2f} | {f['net_return']:+.1%} | {f['max_dd']:.1%} | {f['t_stat']:+.2f} | {f['null_mean']:.2f} | {f['p_value']:.3f} | **{f['verdict']}** |")
+        else:
+            L.append("| Examen final | — | — | — | — | — | — | — | — | non lancé (réservé aux idées qui passent la conception) |")
+        L += ["", "Détail des trades de la conception : " + r.get("detail", ""), ""]
+        if i.caveats:
+            L += [f"Limites : {i.caveats}", ""]
+    L += [f"Registre : {len(ledger)} essais dans `signals/ledger.csv`.", "", "Ceci n'est pas un conseil financier."]
+    return "\n".join(L)
+
+
+def run_events(n_null: int = 200) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_hourly()
+    rows = []
+    for idea in EVENT_IDEAS:
+        row = dict(idea=idea, conception=sl.run_stage(idea, panel, "conception", batch_size=1, n_null=n_null))
+        tr = sl.event_trades(idea.build(panel).reindex(panel["c"].index), panel, idea.rebal, idea.cost_bps, *sl.EVENT_DESIGN)
+        if len(tr):
+            g = tr.groupby("sens").ret.agg(["size", "mean"])
+            row["detail"] = (f"{len(tr)} trades · rendement moyen net par trade {tr.ret.mean():+.2%} · gagnants {(tr.ret > 0).mean():.0%} · "
+                             f"après chute (achat) {int(g.loc[1, 'size']) if 1 in g.index else 0} trades, après hausse (vente) {int(g.loc[-1, 'size']) if -1 in g.index else 0} trades · "
+                             f"par crypto : " + ", ".join(f"{c} {n}" for c, n in tr.coin.value_counts().items()))
+        if row["conception"]["verdict"] == "PASSE":
+            row["final"] = sl.run_stage(idea, panel, "final", n_null=n_null)
+        rows.append(row)
+    return report_events(rows, sl.read_ledger())

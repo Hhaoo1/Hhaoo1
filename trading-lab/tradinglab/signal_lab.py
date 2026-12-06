@@ -47,20 +47,24 @@ class Idea:
     cost_bps: float = 10.0
     kill: str = "Sharpe net < 0,5 ou rendement net <= 0 ou p > seuil : abandon, on ne retouche pas la règle."
     caveats: str = ""
+    kind: str = "ranking"                     # "ranking" (classement de cryptos) ou "event" (déclencheurs ; `rebal` = durée de détention en bougies)
 
     @property
     def spec_hash(self) -> str:
         src = inspect.getsource(self.build)
-        return hashlib.sha256("|".join([self.hypothesis, self.rule, str(self.rebal), str(self.quantile), str(self.cost_bps), src]).encode()).hexdigest()[:12]
+        parts = [self.hypothesis, self.rule, str(self.rebal), str(self.quantile), str(self.cost_bps), src]
+        if self.kind != "ranking":                              # les idées « classement » gardent leur empreinte d'origine (registre déjà écrit)
+            parts.insert(0, self.kind)
+        return hashlib.sha256("|".join(parts).encode()).hexdigest()[:12]
 
 
 # --------------------------------------------------------------------------- données
-def _daily(sym: str, start_ms: int, end_ms: int) -> pd.DataFrame:
+def _daily(sym: str, start_ms: int, end_ms: int, interval: str = "1d") -> pd.DataFrame:
     rows, t = [], start_ms
     while t < end_ms:
         for k in range(6):
             try:
-                d = requests.get(API, params=dict(symbol=sym, interval="1d", startTime=t, limit=1000), timeout=30).json()
+                d = requests.get(API, params=dict(symbol=sym, interval=interval, startTime=t, limit=1000), timeout=30).json()
                 if isinstance(d, list):
                     break
             except requests.RequestException:
@@ -108,6 +112,29 @@ def load_panel(coins=COINS, cache: str = ".cache_signals", start: str = "2019-01
     with ThreadPoolExecutor(4) as ex:
         d = {c: df for c, df in ex.map(one, coins) if len(df)}
     return {k: pd.DataFrame({c: df[k] for c, df in d.items()}) for k in ("o", "h", "l", "c", "v", "qv", "tb")}
+
+
+def load_hourly(coins=("BTC", "ETH", "SOL"), cache: str = ".cache_signals", start: str = "2022-01-01") -> dict[str, pd.DataFrame]:
+    """Bougies horaires Binance (comptant) : ouverture, plus haut, plus bas, clôture, volume. Bougies terminées seulement."""
+    Path(cache).mkdir(exist_ok=True)
+    now = int(time.time() * 1000)
+    end = now - now % 3_600_000
+    s_ms = int(pd.Timestamp(start).timestamp() * 1000)
+
+    def one(c):
+        f = Path(cache) / f"{c}_1h.csv.gz"
+        if f.exists():
+            return c, pd.read_csv(f, index_col=0, parse_dates=True)
+        df = _daily(c + "USDT", s_ms, end, "1h")
+        df = df[df.index < pd.Timestamp(end, unit="ms")]
+        df.to_csv(f)
+        return c, df
+    with ThreadPoolExecutor(3) as ex:
+        d = dict(ex.map(one, coins))
+    idx = d[coins[0]].index
+    for c in coins[1:]:
+        idx = idx.intersection(d[c].index)
+    return {k: pd.DataFrame({c: d[c][k].loc[idx] for c in coins}) for k in ("o", "h", "l", "c", "v")}
 
 
 # --------------------------------------------------------------------------- moteur
@@ -162,28 +189,88 @@ def _append(row: dict) -> None:
     pd.concat([led, pd.DataFrame([row])])[COLS].to_csv(LEDGER, index=False)
 
 
-def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: int = 200) -> dict:
-    """stage = "conception" ou "final". Écrit au registre ; applique les interdictions de la procédure."""
+def _guards(idea: Idea, stage: str) -> None:
     led = read_ledger()
     mine = led[led.idea_id == idea.id]
     if len(mine) and (mine.spec_hash != idea.spec_hash).any():
         raise ValueError(f"{idea.id}: la règle a changé depuis le premier essai. Une règle modifiée est une NOUVELLE idée : donnez-lui un nouvel identifiant.")
     if stage == "final":
-        passed = mine[(mine.stage == "conception") & (mine.verdict == "PASSE")]
-        if passed.empty:
+        if mine[(mine.stage == "conception") & (mine.verdict == "PASSE")].empty:
             raise PermissionError(f"{idea.id}: l'examen final est réservé aux idées qui ont passé la conception.")
         if (mine.stage == "final").any():
             raise PermissionError(f"{idea.id}: l'examen final n'est possible qu'UNE fois.")
-    period = DESIGN if stage == "conception" else FINAL
-    S = idea.build(panel).reindex(panel["c"].index)
-    R = panel["c"].pct_change()
-    alpha = 0.05 / max(1, batch_size)
-    r = portfolio(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1])
-    st = stats(r)
-    null = null_sharpes(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1], n_null)
-    p = (1 + sum(x >= st["sharpe"] for x in null)) / (n_null + 1)
-    ok = st["sharpe"] >= 0.5 and st["net_return"] > 0 and st["max_dd"] >= -0.35 and p <= alpha and st["n_obs"] >= 300
-    st.update(p_value=p, alpha=alpha, verdict="PASSE" if ok else "REFUSÉE", null_mean=float(np.mean(null)))
+
+
+def _finish(idea: Idea, stage: str, period, st: dict, null: list, alpha: float, min_obs: int = 300, min_trades: int = 0, n_trades: int = 0) -> dict:
+    p = (1 + sum(x >= st["sharpe"] for x in null)) / (len(null) + 1)
+    ok = (st["sharpe"] >= 0.5 and st["net_return"] > 0 and st["max_dd"] >= -0.35 and p <= alpha and st["n_obs"] >= min_obs and n_trades >= min_trades)
+    st.update(p_value=p, alpha=alpha, verdict="PASSE" if ok else "REFUSÉE", null_mean=float(np.mean(null)), n_trades=n_trades)
     _append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
                  **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st.items() if k in COLS}))
     return st
+
+
+def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: int = 200) -> dict:
+    """stage = "conception" ou "final". Écrit au registre ; applique les interdictions de la procédure."""
+    if idea.kind == "event":
+        return run_event_stage(idea, panel, stage, batch_size, n_null)
+    _guards(idea, stage)
+    period = DESIGN if stage == "conception" else FINAL
+    S = idea.build(panel).reindex(panel["c"].index)
+    R = panel["c"].pct_change()
+    r = portfolio(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1])
+    null = null_sharpes(S, R, idea.rebal, idea.quantile, idea.cost_bps, period[0], period[1], n_null)
+    return _finish(idea, stage, period, stats(r), null, 0.05 / max(1, batch_size))
+
+
+# --------------------------------------------------------------------------- idées « événements »
+EVENT_DESIGN = ("2022-01-01", "2024-11-30")
+EVENT_FINAL = ("2024-12-01", None)
+EVENT_FRACTION = 0.2                      # part du capital engagée par trade
+MIN_EVENT_TRADES = 50
+
+
+def event_trades(trig: pd.DataFrame, panel: dict, hold: int, cost_bps: float, start=None, end=None) -> pd.DataFrame:
+    """Déclencheur lu à la CLÔTURE de la bougie t ; entrée à l'OUVERTURE de t+1 ; sortie à la clôture de t+hold ; une position à la fois par crypto.
+    Rendement net = sens x (sortie / entrée - 1) - 2 x frais."""
+    o, c = panel["o"], panel["c"]
+    rows = []
+    for coin in trig.columns:
+        tv, ov, cv, idx = trig[coin].fillna(0).to_numpy(), o[coin].to_numpy(), c[coin].to_numpy(), trig.index
+        busy = -1
+        for t in np.where(tv != 0)[0]:
+            if t <= busy or t + hold >= len(tv):
+                continue
+            side = tv[t]
+            ret = side * (cv[t + hold] / ov[t + 1] - 1) - 2 * cost_bps / 1e4
+            rows.append((idx[t + 1], idx[t + hold] + pd.Timedelta(hours=1), coin, int(side), float(ret)))
+            busy = t + hold
+    df = pd.DataFrame(rows, columns=["entree", "sortie", "coin", "sens", "ret"])
+    if len(df):
+        df = df[(df.entree >= pd.Timestamp(start or "1970-01-01")) & (df.entree <= pd.Timestamp(end or "2100-01-01") + pd.Timedelta(days=1))]
+    return df
+
+
+def trades_to_daily(df: pd.DataFrame, start, end) -> pd.Series:
+    days = pd.date_range(pd.Timestamp(start).normalize(), pd.Timestamp(end or df.sortie.max()).normalize())
+    if df.empty:
+        return pd.Series(0.0, index=days)
+    pnl = (EVENT_FRACTION * df.ret).groupby(df.sortie.dt.normalize()).sum()
+    return pnl.reindex(days).fillna(0.0)
+
+
+def run_event_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: int = 200) -> dict:
+    _guards(idea, stage)
+    period = EVENT_DESIGN if stage == "conception" else EVENT_FINAL
+    trig = idea.build(panel).reindex(panel["c"].index)
+    tr = event_trades(trig, panel, idea.rebal, idea.cost_bps, *period)
+    r = trades_to_daily(tr, period[0], period[1] or panel["c"].index[-1])
+    st = stats(r)
+    null = []
+    for b in range(n_null):                                          # hasard : mêmes déclencheurs décalés dans le temps (rotation circulaire par crypto)
+        rng = np.random.default_rng(11 + b)
+        n = len(trig)
+        sh = pd.DataFrame({c: np.roll(trig[c].to_numpy(), int(rng.integers(n // 20, n - n // 20))) for c in trig.columns}, index=trig.index)
+        rs = trades_to_daily(event_trades(sh, panel, idea.rebal, idea.cost_bps, *period), period[0], period[1] or panel["c"].index[-1])
+        null.append(stats(rs)["sharpe"])
+    return _finish(idea, stage, period, st, null, 0.05 / max(1, batch_size), min_obs=300, min_trades=MIN_EVENT_TRADES, n_trades=len(tr))

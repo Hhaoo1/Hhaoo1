@@ -38,13 +38,13 @@ python run_lab.py crossvenue --minutes 4        # écart de prix Hyperliquid (pe
 python run_lab.py flow                          # flux d'ordres par bougie (delta acheteurs/vendeurs), 20 cryptos, 4 échelles
 python run_lab.py smc                           # test de la stratégie « liquidity sweep » H1/M15/M5 sur BTC, ETH, SOL (200 USDT fictifs)
 python run_lab.py smc-improve                   # amélioration du liquidity sweep : conception 2022-2024, examen final unique 2024-2026
-python run_lab.py signals                       # PROCÉDURE de nouveaux signaux : lot d'idées déclarées, conception puis examen final (registre signals/ledger.csv)
+python run_lab.py signals [--events]             # PROCÉDURE de nouveaux signaux : lot d'idées déclarées, conception puis examen final (registre signals/ledger.csv)
 python run_lab.py mm-record --minutes 25        # enregistre carnet (meilleur prix) + transactions Hyperliquid en direct
 python run_lab.py mm-report                     # MESURE du market making sur ces enregistrements (aucun ordre)
 python run_lab.py reverse-carry               # portage inversé (perpétuel acheté + comptant vendu à découvert), simulation
 python run_lab.py footprint --max-minutes 120   # ENREGISTRE le vrai footprint (transactions par bougie de 5 min et par niveau de prix), BTC ETH SOL
 python run_lab.py forward                       # SUIVI QUOTIDIEN fictif (funding_xs + portage inversé + liquidity sweep) + enregistrement des bougies (1 fois par jour)
-python -m pytest -q                             # 62 tests, dont « aucune stratégie ne regarde l'avenir »
+python -m pytest -q                             # 66 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
 ## Comment il évite de se mentir

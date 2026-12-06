@@ -69,3 +69,70 @@ def test_weights_are_dollar_neutral_and_use_only_available_coins():
 def test_declared_ideas_are_hashable_and_distinct():
     from tradinglab.signal_ideas import IDEAS
     assert len(IDEAS) == 5 and len({i.id for i in IDEAS}) == 5 and len({i.spec_hash for i in IDEAS}) == 5
+
+
+# ----------------------------------------------------------------------------- idées « événements »
+def hourly(n=30000, seed=0, rebound=0.0):
+    """Bougies horaires synthétiques ; `rebound` > 0 : après une chute extrême à gros volume, la suite des 6 heures remonte (signal planté)."""
+    rng = np.random.default_rng(seed)
+    idx = pd.date_range("2021-12-01", periods=n, freq="h")
+    out = {k: {} for k in ("o", "h", "l", "c", "v")}
+    for coin in ("A", "B", "C"):
+        r = 0.004 * rng.standard_normal(n)
+        v = np.exp(rng.standard_normal(n) * 0.3) * 100
+        shock = rng.random(n) < 0.003
+        r[shock] = -0.03 * np.sign(rng.standard_normal(shock.sum()) + 1e-9)
+        v[shock] *= 8
+        for t in np.where(shock)[0]:
+            if t + 6 < n and rebound:
+                r[t + 1:t + 7] += -np.sign(r[t]) * rebound / 6
+        c = 100 * np.exp(np.cumsum(r))
+        o = np.concatenate([[100], c[:-1]])
+        for k, a in (("o", o), ("h", np.maximum(o, c) * 1.001), ("l", np.minimum(o, c) * 0.999), ("c", c), ("v", v)):
+            out[k][coin] = a
+    return {k: pd.DataFrame(v, index=idx) for k, v in out.items()}
+
+
+def test_event_trade_accounting_is_exact():
+    idx = pd.date_range("2024-01-01", periods=20, freq="h")
+    o = pd.DataFrame({"X": np.arange(100.0, 120.0)}, index=idx)
+    c = o + 0.5
+    trig = pd.DataFrame({"X": 0.0}, index=idx)
+    trig.iloc[3] = 1.0                                                    # déclencheur à la clôture de la bougie 3
+    tr = sl.event_trades(trig, {"o": o, "c": c}, hold=6, cost_bps=8.0)
+    assert len(tr) == 1
+    entry, exit_ = o.iloc[4, 0], c.iloc[9, 0]                             # entrée à l'ouverture de 4, sortie à la clôture de 9
+    assert abs(tr.ret.iloc[0] - ((exit_ / entry - 1) - 16 / 1e4)) < 1e-12
+    assert tr.entree.iloc[0] == idx[4] and tr.sortie.iloc[0] == idx[9] + pd.Timedelta(hours=1)
+    trig.iloc[5] = 1.0                                                    # déclencheur pendant la position : ignoré
+    assert len(sl.event_trades(trig, {"o": o, "c": c}, hold=6, cost_bps=8.0)) == 1
+
+
+def test_event_trigger_uses_only_the_past():
+    from tradinglab.signal_ideas import build_liqcasc
+    p = hourly(5000, seed=3)
+    full = build_liqcasc(p)
+    cut = 3000
+    part = build_liqcasc({k: v.iloc[:cut] for k, v in p.items()})
+    pd.testing.assert_frame_equal(full.iloc[:cut], part)
+    assert (full != 0).to_numpy().sum() > 5
+
+
+def test_event_idea_planted_rebound_passes_and_noise_is_refused(monkeypatch):
+    from tradinglab.signal_ideas import build_liqcasc
+    monkeypatch.setattr(sl, "EVENT_DESIGN", ("2022-01-01", "2024-06-30"))
+    mk = lambda i: sl.Idea(i, "t", "h", "m", "d", "r", build_liqcasc, rebal=6, cost_bps=8.0, kind="event")
+    st = sl.run_stage(mk("E-01"), hourly(30000, seed=1, rebound=0.04), "conception", n_null=40)
+    assert st["verdict"] == "PASSE" and st["n_trades"] >= 50, st
+    st = sl.run_stage(mk("E-02"), hourly(30000, seed=2, rebound=0.0), "conception", n_null=40)
+    assert st["verdict"] == "REFUSÉE"
+    sl.run_stage(mk("E-01"), hourly(30000, seed=1, rebound=0.04), "final", n_null=20)     # le final est autorisé après une conception réussie
+    with pytest.raises(PermissionError):
+        sl.run_stage(mk("E-01"), hourly(30000, seed=1, rebound=0.04), "final", n_null=20)
+
+
+def test_legacy_ideas_keep_their_hash():
+    from tradinglab.signal_ideas import IDEAS
+    led = pd.read_csv("signals/ledger.csv")
+    for i in IDEAS:
+        assert i.spec_hash == led[led.idea_id == i.id].spec_hash.iloc[0]
