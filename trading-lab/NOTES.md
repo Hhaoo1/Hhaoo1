@@ -227,3 +227,10 @@
 - `signals/REGLE_DECISION.md` gelée, empreinte dans `signals/REGLE_DECISION.sha256` (test + `python run_lab.py decision`). Étapes : 0 argent fictif ; 2 démo testnet si au moins UN suivi passe ET (pour BAB-01) l'univers large n'est pas perdant ; 3 très petit réel si au moins DEUX suivis (corrélation < 0,5) passent, 30 jours de démo sans écart de coûts, lecture des vrais frais/emprunts par l'utilisateur, montant que l'utilisateur accepte de perdre en totalité ; arrêt automatique à -25 % du montant alloué.
 - Première date de verdict : 2027-04-04 (suivis du 2026-12-05) ; liquidity sweep : 2027-04-05.
 - Interdits : modifier une règle en cours, retirer un suivi mauvais, ajouter un suivi et le compter avant 120 jours, décider avant la date, compter des jours avec trous de données.
+
+## Suivi du PORTAGE SIMPLE BTC+ETH (6e suivi), 2026-12-06
+- `tradinglab/forward_carry.py` : comptant Binance + perpétuel Hyperliquid vendu, 50/50 BTC et ETH, toujours en position (règle de carry.py, gelée), frais d'entrée une fois, usure 1 %/an, capital engagé affiché à marge 25 % et 100 %. Journal forward/carry/daily.csv (ajout seulement), départ forward/carry/start.json (2026-12-05). Branché sur `forward` après le portage inversé (utilise son comptant).
+- Règle de jugement (gelée) : 120 jours ; net > 0 aux deux marges, pire baisse > -5 %, t > 1,65. Tests : base nulle quand comptant = perpétuel, frais d'entrée une seule fois, journal en ajout seulement, verdict PASSE avec financement positif stable et ÉCHOUE avec financement négatif.
+- Aperçu rétro (descriptif, non écrit au journal) sur les 90 derniers jours : +4,7 %/an (marge 25 %), +2,9 %/an (marge 100 %).
+- Règle de décision v1 inchangée (empreinte intacte) : ce suivi est un 6e suivi qui ne compte qu'après ses propres 120 jours (2027-04-04) ; la table de `decision` l'affiche à part.
+- Processus complet pour plus tard : signals/PROCESSUS_PORTAGE.md.

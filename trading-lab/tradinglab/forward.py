@@ -205,6 +205,13 @@ def run(record: bool = True) -> str:
     except Exception as e:                            # noqa: BLE001
         (DIR / "reverse_carry").mkdir(parents=True, exist_ok=True)
         (DIR / "reverse_carry" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
+    try:                                              # suivi du portage simple BTC+ETH (utilise le comptant téléchargé par le portage inversé)
+        from . import forward_carry
+        spot = pd.read_csv(DIR / "reverse_carry" / "spot_daily.csv.gz", index_col=0, parse_dates=True)
+        forward_carry.run(R, F, spot)
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "carry").mkdir(parents=True, exist_ok=True)
+        (DIR / "carry" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     try:                                              # troisième suivi : stratégie « liquidity sweep » (règles fixes)
         from . import forward_smc
         forward_smc.run()

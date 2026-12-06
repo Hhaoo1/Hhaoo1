@@ -25,7 +25,8 @@ def start_dates(fwd: Path = FWD) -> dict[str, date | None]:
     def js(path):
         return json.loads(path.read_text())["start"] if path.exists() else None
     raw = {"funding_xs": first(fwd / "decisions.csv"), "Portage inversé": first(fwd / "reverse_carry" / "decisions.csv"),
-           "Liquidity sweep": js(fwd / "smc" / "start.json"), "BAB-01 (30 cryptos)": js(fwd / "bab" / "start.json"), "BAB-01 univers large": js(fwd / "babwide" / "start.json")}
+           "Liquidity sweep": js(fwd / "smc" / "start.json"), "BAB-01 (30 cryptos)": js(fwd / "bab" / "start.json"), "BAB-01 univers large": js(fwd / "babwide" / "start.json"),
+           "Portage simple BTC+ETH (6e suivi, hors règle v1)": js(fwd / "carry" / "start.json")}
     out = {}
     for k, v in raw.items():
         out[k] = None if v is None else pd.Timestamp(v).date()
