@@ -76,3 +76,11 @@
 - Règle de décision fixée : financement 7 j < -50 %/an, poids égaux (plancher 3), univers figé (cryptos Hyperliquid empruntables sur Binance, 29). Emprunt SUPPOSÉ 30 %/an.
 - Jugement fixé : 120 jours à l'heure ET >= 20 jours en position ; net > 0, Sharpe > 0,5, baisse max > -25 %, t > 1,65 ; ET net > 0 avec emprunt 60 %/an ; ET net > 0 sans la crypto la plus gagnante. Sinon abandonné (ou « non concluant » s'il y a trop peu de jours en position).
 - 1re décision (clôture du 2026-12-05) : en position sur MEME seulement (33 %).
+
+## Market making : MESURE faite (25 min, 2026-12-06), NÉGATIVE
+- Enregistrement en direct Hyperliquid (websocket) : flux `bbo` (meilleur prix, ~12/s sur BTC) + `trades`. Le flux `l2Book` ne pousse que toutes les ~12 s : inutilisable. Sens : `A` = agresseur vendeur (vérifié sur les données).
+- Modèle : ordres au meilleur prix, retard de vue 300 ms, 3 hypothèses de file d'attente, gain à 1/10/60 s, frais maker supposé 1,5 pb.
+- BTC/ETH/SOL/DOGE : écart médian 0,2 à 1,7 pb < frais ; gain par exécution négatif (-2 à -5 pb) même sortie au mid ; il faudrait latence 0 ET frais <= 0 pour être autour de 0.
+- MEME : écart 24 pb ; positif seulement en tête de file d'attente (irréaliste) ; négatif en « milieu » et « derrière » (sélection adverse).
+- LIMITES : 25 min, un seul créneau, une seule session ; file d'attente inconnue ; frais réels non vérifiés ; sortie du stock simplifiée. Données : ~1,5 Mo / 25 min (trop lourd pour un suivi permanent dans git).
+- Conclusion : pas de market making pour un particulier ici. À rouvrir seulement avec frais maker <= 0 (rebate) vérifiés ET latence < 50 ms.

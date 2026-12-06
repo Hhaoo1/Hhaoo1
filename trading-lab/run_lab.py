@@ -32,6 +32,9 @@ def main() -> int:
     fp.add_argument("--max-minutes", type=float, default=120.0)
     rc = sub.add_parser("reverse-carry", help="portage inversé (perpétuel acheté + comptant vendu à découvert), simulation")
     rc.add_argument("--null", type=int, default=200)
+    mr = sub.add_parser("mm-record", help="enregistre en direct carnet + transactions Hyperliquid (pour mesurer le market making)")
+    mr.add_argument("--minutes", type=float, default=20.0)
+    sub.add_parser("mm-report", help="mesure du market making sur les enregistrements (aucun ordre)")
     tt = sub.add_parser("triangle", help="arbitrage triangulaire au comptant, mesure en direct")
     tt.add_argument("--minutes", type=float, default=3.0)
     ts_ = sub.add_parser("triangle-scan", help="chasse aux triangles sur toutes les paires d'une grande plateforme (mesure)")
@@ -95,6 +98,16 @@ def main() -> int:
     if a.cmd == "reverse-carry":
         from tradinglab import reverse_carry
         print(reverse_carry.run(a.null))
+        return 0
+
+    if a.cmd == "mm-record":
+        from tradinglab import mm_rec
+        print(mm_rec.run(a.minutes))
+        return 0
+
+    if a.cmd == "mm-report":
+        from tradinglab import mm_rec, mm_sim
+        print(mm_sim.report(mm_rec.COINS))
         return 0
 
     if a.cmd == "ratio":
