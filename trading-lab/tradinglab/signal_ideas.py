@@ -152,7 +152,7 @@ BACKLOG = [
     ("XMOM-01", "Momentum transversal à 28 jours (long 20 % forts, short 20 % faibles)", "TESTÉE : passe la conception (Sharpe 1,50, p 0,001) puis REFUSÉE à l'examen final (Sharpe -0,19) (rapport_lot2_xmom_rev7_2026-12-06.md)"),
     ("REV7-01", "Retour à la moyenne à 7 jours", "TESTÉE : REFUSÉE à la conception (Sharpe -0,60)"),
     ("TREND-01", "BTC+ETH détenus seulement au-dessus de la moyenne 100 jours (taille de position)", "TESTÉE : REFUSÉE à la conception (Sharpe 1,08 < 1,13 acheter-garder ; baisse -62 % contre -52 % à exposition égale)"),
-    ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "CARTE ÉCRITE : petite extension du moteur à faire avant"),
+    ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "TESTÉE : REFUSÉE à la conception (Sharpe 1,27 contre 1,06, mais baisse -55 % contre -49 % à exposition égale ; p 0,050 > 0,0083)"),
     ("BAB-01", "Parier contre le bêta, neutre en bêta", "CARTE ÉCRITE : pondération neutre en bêta à coder + tester avant"),
     ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "CARTE ÉCRITE : moteur de commutation à coder avant"),
 ]
@@ -385,4 +385,33 @@ def run_trend(n_null: int = 400) -> str:
     row = dict(idea=idea, conception=sl.run_stage(idea, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
     if row["conception"]["verdict"] == "PASSE":
         row["final"] = sl.run_stage(idea, panel, "final", n_null=n_null)
+    return report_overlay([row], sl.read_ledger())
+
+
+def build_breadth(p):
+    """Largeur = part des cryptos (avec au moins 50 jours d'historique) dont la clôture > moyenne mobile 50 jours, à la clôture t. Exposition BTC = 1 si largeur >= 40 % ET au moins 10 cryptos mesurables, sinon 0."""
+    c = p["c"]
+    ma = c.rolling(50).mean()
+    valid = ma.notna()
+    n = valid.sum(axis=1)
+    share = ((c > ma) & valid).sum(axis=1) / n.replace(0, np.nan)
+    return ((share >= 0.40) & (n >= 10)).astype(float)
+
+
+BREADTH = Idea("BREADTH-01", "Largeur de marché comme interrupteur sur BTC",
+               "Quand moins de 40 % des cryptos sont au-dessus de leur moyenne 50 jours, BTC est plus risqué ; rester en liquidités ces semaines-là améliore le rapport rendement/risque.",
+               "La participation étroite précède les retournements (idée classique sur actions) ; un marché porté par quelques actifs est fragile. TREND-01 (tendance de BTC+ETH) a échoué : on teste ici l'information de largeur, mais les deux se déclenchent dans les mêmes krachs.",
+               "Clôtures quotidiennes Binance de 30 cryptos (largeur) ; actif détenu : BTC seul.",
+               "Largeur = part des cryptos mesurables (>= 50 jours d'historique) avec clôture > moyenne 50 j ; exposition BTC = 1 si largeur >= 40 % ET >= 10 cryptos mesurables, sinon 0 (liquidités) ; mise à jour tous les 7 jours ; appliquée au rendement du lendemain ; frais 10 pb ; seuil 40 % fixé avant, aucune variante. "
+               "Critères : Sharpe géré >= Sharpe BTC acheter-garder + 0,2 ; baisse maximale <= 0,8 x celle de la référence à exposition égale ; rendement net > 0 ; p <= 0,05 / 6 ; >= 300 jours.",
+               build_breadth, rebal=7, cost_bps=10.0, kind="overlay", assets=("BTC",),
+               caveats="Corrélée à TREND-01 (refusée) ; biais de survie : le panier ne contient que des cryptos encore actives, la largeur historique est donc gonflée. Peu d'épisodes indépendants (~3 cycles). Le minimum de 10 cryptos a été ajouté pour les premières années (14 mesurables mi-2019) ; décision prise avant le test.")
+
+
+def run_breadth(n_null: int = 400) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    row = dict(idea=BREADTH, conception=sl.run_stage(BREADTH, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
+    if row["conception"]["verdict"] == "PASSE":
+        row["final"] = sl.run_stage(BREADTH, panel, "final", n_null=n_null)
     return report_overlay([row], sl.read_ledger())

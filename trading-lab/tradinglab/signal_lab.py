@@ -47,12 +47,15 @@ class Idea:
     cost_bps: float = 10.0
     kill: str = "Sharpe net < 0,5 ou rendement net <= 0 ou p > seuil : abandon, on ne retouche pas la règle."
     caveats: str = ""
+    assets: tuple = ("BTC", "ETH")            # idées « overlay » : actif(s) détenus (portefeuille équipondéré)
     kind: str = "ranking"                     # "ranking" (classement), "event" (déclencheurs ; `rebal` = détention en bougies) ou "overlay" (taille de position ; `rebal` = jours entre rééquilibrages)
 
     @property
     def spec_hash(self) -> str:
         src = inspect.getsource(self.build)
         parts = [self.hypothesis, self.rule, str(self.rebal), str(self.quantile), str(self.cost_bps), src]
+        if self.assets != ("BTC", "ETH"):                       # actif différent du défaut = règle différente (défaut : empreintes d'origine inchangées)
+            parts.insert(0, "assets=" + ",".join(self.assets))
         if self.kind != "ranking":                              # les idées « classement » gardent leur empreinte d'origine (registre déjà écrit)
             parts.insert(0, self.kind)
         return hashlib.sha256("|".join(parts).encode()).hexdigest()[:12]
@@ -300,7 +303,7 @@ def run_overlay_stage(idea: Idea, panel: dict, stage: str, n_null: int = 200, ba
     exposition de même distribution mais décalée dans le temps (rotation circulaire) ; >= 300 jours."""
     _guards(idea, stage)
     period = OVERLAY_DESIGN if stage == "conception" else OVERLAY_FINAL
-    R = panel["c"][list(OVERLAY_ASSETS)].pct_change().mean(axis=1)                  # 50 % / 50 %, rééquilibré chaque jour, sans frais (référence)
+    R = panel["c"][list(idea.assets)].pct_change().mean(axis=1)                  # 50 % / 50 %, rééquilibré chaque jour, sans frais (référence)
     e = idea.build(panel).reindex(R.index)
     r, el = overlay_returns(e, R, idea.rebal, idea.cost_bps)
     sl_ = slice(period[0], period[1])

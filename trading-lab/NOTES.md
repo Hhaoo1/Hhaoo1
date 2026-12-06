@@ -153,3 +153,9 @@
 - Conception 2019-2023 : exposition moyenne 55 %, Sharpe géré 1,08 contre 1,13 pour acheter-garder (gain exigé +0,2) ; pire baisse -62 % contre -52 % pour la référence à exposition égale 55 % (PIRE que de détenir moins sans signal) ; rendement +846 % contre +1469 % ; p 0,19. Examen final non lancé.
 - Lecture : la moyenne 100 jours sort après les chutes (retard) et rentre après les rebonds ; en crypto les hausses rapides sont coupées. Même conclusion que pour VOLMGMT-01 : le filtre ne bat pas la simple réduction de taille.
 - Registre : 13 essais, 0 validée. Restent BREADTH-01, BAB-01, DOMROT-01.
+
+## Lot 2 : BREADTH-01 (largeur de marché → BTC), 2026-12-06 : REFUSÉE
+- Moteur overlay étendu : champ `assets` de l'idée (BTC seul ici ; empreintes des autres idées inchangées, vérifié). Décision prise avant le test : >= 10 cryptos mesurables sinon liquidités (14 mesurables mi-2019).
+- Conception 2019-2023 : exposition moyenne 50 %, Sharpe géré 1,27 contre 1,06 pour BTC acheter-garder (gain +0,21, critère +0,2 satisfait), mais pire baisse -55 % contre -49 % pour la référence à exposition égale (critère : <= 80 % de celle-ci, non satisfait) ; rendement +1009 % contre +1014 % ; p 0,050 contre seuil 0,0083. Examen final non lancé.
+- Lecture : le gain de Sharpe vient surtout de la sortie du marché 2022 ; la protection contre les chutes brutales n'est pas meilleure que de détenir 50 % en permanence. Même verdict que TREND-01 et VOLMGMT-01 : les trois filtres de risque testés ne battent pas la simple réduction de taille.
+- Registre : 14 essais, 0 validée. Restent BAB-01, DOMROT-01 (nouveau code).

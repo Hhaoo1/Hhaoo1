@@ -226,3 +226,13 @@ def test_overlay_threshold_scales_with_batch_size(monkeypatch, tmp_path):
     monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.csv")
     st = sl.run_stage(overlay_idea("V-09"), regime_panel(2), "conception", batch_size=6, n_null=30)
     assert abs(st["alpha"] - 0.05 / 6) < 1e-12
+
+
+def test_breadth_uses_only_the_past_and_needs_ten_coins():
+    from tradinglab import signal_ideas as si
+    rng = np.random.default_rng(8)
+    idx = pd.date_range("2022-01-01", periods=200, freq="D")
+    c = pd.DataFrame(100 * np.cumprod(1 + rng.normal(0.002, 0.02, (200, 12)), axis=0), index=idx, columns=[f"C{i}" for i in range(12)])
+    full = si.build_breadth({"c": c})
+    pd.testing.assert_series_equal(full.iloc[:120], si.build_breadth({"c": c.iloc[:120]}))
+    assert si.build_breadth({"c": c.iloc[:, :9]}).sum() == 0                      # moins de 10 cryptos : toujours en liquidités
