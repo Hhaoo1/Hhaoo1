@@ -47,6 +47,7 @@ class Idea:
     cost_bps: float = 10.0
     kill: str = "Sharpe net < 0,5 ou rendement net <= 0 ou p > seuil : abandon, on ne retouche pas la règle."
     caveats: str = ""
+    gate_fn: Callable | None = None           # idées « tireur d'élite » : (panel, scores aux dates, poids aux dates, rendements fantômes sans filtre) -> booléens aux dates
     beta_fn: Callable | None = None           # idées « bêta » : fonction panel -> bêtas (poids) ; sinon le bêta est -score
     scheme: str = "dollar"                    # "dollar" (neutre en dollars) ou "beta" (neutre en bêta : le score est -bêta)
     assets: tuple = ("BTC", "ETH")            # idées « overlay » : actif(s) détenus (portefeuille équipondéré)
@@ -56,6 +57,8 @@ class Idea:
     def spec_hash(self) -> str:
         src = inspect.getsource(self.build)
         parts = [self.hypothesis, self.rule, str(self.rebal), str(self.quantile), str(self.cost_bps), src]
+        if self.gate_fn is not None:
+            parts.append(inspect.getsource(self.gate_fn))
         if self.beta_fn is not None:                            # source de la fonction de bêta ajoutée seulement si elle existe (empreintes d'origine inchangées)
             parts.append(inspect.getsource(self.beta_fn))
         if self.scheme != "dollar":
@@ -235,6 +238,8 @@ def run_stage(idea: Idea, panel: dict, stage: str, batch_size: int = 1, n_null: 
         return run_event_stage(idea, panel, stage, batch_size, n_null)
     if idea.kind == "overlay":
         return run_overlay_stage(idea, panel, stage, n_null, batch_size)
+    if idea.kind == "gate":
+        return run_gate_stage(idea, panel, stage, n_null, batch_size)
     if idea.kind == "switch":
         return run_switch_stage(idea, panel, stage, n_null, batch_size)
     if idea.kind == "season":
@@ -422,4 +427,49 @@ def run_switch_stage(idea: Idea, panel: dict, stage: str, n_null: int = 400, bat
               btc_sharpe=stats(r_btc.loc[sl_])["sharpe"], alt_sharpe=stats(r_alt.loc[sl_])["sharpe"])
     _append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
                  **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st.items() if k in COLS}))
+    return st
+
+
+# --------------------------------------------------------------------------- idées « tireur d'élite » (stratégie existante appliquée seulement quand des conditions sont alignées)
+MIN_ACTIVE_WEEKS = 25
+
+
+def weights_to_returns(Wd: pd.DataFrame, R: pd.DataFrame, cost_bps: float, index: pd.Index) -> pd.Series:
+    """Poids décidés à la clôture des dates de Wd, tenus jusqu'au rééquilibrage suivant, gagnés à partir du lendemain ; frais sur chaque variation de poids."""
+    W = Wd.reindex(index).ffill().fillna(0.0)
+    Wl = W.shift(1).fillna(0.0)
+    return (Wl * R).sum(axis=1) - Wl.diff().abs().sum(axis=1).fillna(0.0) * cost_bps / 1e4
+
+
+def run_gate_stage(idea: Idea, panel: dict, stage: str, n_null: int = 1000, batch_size: int = 1, record: bool = True) -> dict:
+    if record:
+        _guards(idea, stage)
+    period = DESIGN if stage == "conception" else FINAL
+    c = panel["c"]
+    R = c.pct_change()
+    S = idea.build(panel).reindex(c.index)
+    B = idea.beta_fn(panel).reindex(index=S.index, columns=S.columns) if idea.beta_fn is not None else -S
+    dates = S.index[::idea.rebal]
+    W = weights_from_scores(S.loc[dates], idea.quantile, B.loc[dates])
+    r_u = weights_to_returns(W, R, idea.cost_bps, c.index)                                   # stratégie fantôme sans filtre
+    g = idea.gate_fn(panel, S.loc[dates], W, B.loc[dates], r_u).reindex(dates).fillna(False).astype(bool)
+    r_g = weights_to_returns(W.mul(g.astype(float), axis=0), R, idea.cost_bps, c.index)
+    sl_ = slice(period[0], period[1])
+    st, st_u = stats(r_g.loc[sl_]), stats(r_u.loc[sl_])
+    in_p = (dates >= pd.Timestamp(period[0])) & (dates <= pd.Timestamp(period[1] or "2100-01-01"))
+    n_active, n_weeks = int(g[in_p].sum()), int(in_p.sum())
+    null = []
+    gv = g.to_numpy()
+    for b in range(n_null):
+        perm = np.random.default_rng(41 + b).permutation(gv)
+        null.append(stats(weights_to_returns(W.mul(perm.astype(float), axis=0), R, idea.cost_bps, c.index).loc[sl_])["sharpe"])
+    p = (1 + sum(x >= st["sharpe"] for x in null)) / (n_null + 1)
+    alpha = 0.05 / max(1, batch_size)
+    ok = (st["n_obs"] >= 300 and n_active >= MIN_ACTIVE_WEEKS and st["sharpe"] >= 0.5 and st["sharpe"] >= st_u["sharpe"] + MIN_SHARPE_GAIN
+          and st["net_return"] > 0 and st["max_dd"] >= -0.35 and p <= alpha)
+    st.update(p_value=p, alpha=alpha, verdict="PASSE" if ok else "REFUSÉE", null_mean=float(np.mean(null)), n_trades=n_active, n_weeks=n_weeks,
+              u_sharpe=st_u["sharpe"], u_return=st_u["net_return"], u_dd=st_u["max_dd"])
+    if record:
+        _append(dict(idea_id=idea.id, stage=stage, period=f"{period[0]}..{period[1] or 'aujourd hui'}", spec_hash=idea.spec_hash,
+                     **{k: (round(v, 6) if isinstance(v, float) else v) for k, v in st.items() if k in COLS}))
     return st

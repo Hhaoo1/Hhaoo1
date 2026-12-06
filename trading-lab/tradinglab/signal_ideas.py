@@ -161,6 +161,7 @@ BACKLOG = [
     ("VOLREV-01", "Inversion de 7 jours conditionnée au volume", "TESTÉE : REFUSÉE à la conception (Sharpe -0,52)"),
     ("BABWIDE-01", "Réplication de BAB-01 sur l'univers large sans biais de survie", "TESTÉE : REFUSÉE à la conception (Sharpe 0,57, pire baisse -47 %, p 0,085) ; l'univers sans survivants affaiblit fortement BAB-01 (rapport_babwide_2026-12-06.md)"),
     ("HOUR-01", "Achat de BTC de 21 h à 23 h UTC", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur horaire à coder ; plausibilité très faible (frais)"),
+    ("BABSNIPE-01", "BAB-01 en tireur d'élite (vent + soleil + direction alignés)", "TESTÉE : REFUSÉE à la conception (Sharpe 0,27 contre 2,06 sans filtre ; moins bien que le hasard) (rapport_babsnipe_2026-12-06.md)"),
 ]
 
 
@@ -626,3 +627,56 @@ def run_lot3b(n_null: int = 1000) -> str:
         r = sl.portfolio(S, R, 7, 0.2, 10.0, "2020-10-01", None, idea.beta_fn(panel).reindex(index=S.index, columns=S.columns))
         L.append(f"| {idea.id} | {r.corr(rb):.2f} |")
     return text + "\n" + "\n".join(L)
+
+
+def gate_snipe(panel, S, W, B, r_u):
+    """Trois conditions alignées, toutes lues à la clôture de la date de rééquilibrage (jamais le futur) :
+    vent = écart de bêta moyen (jambe courte - jambe longue) > sa médiane des 52 rééquilibrages précédents (>= 26 requis) ;
+    soleil = volatilité 30 j de BTC < sa médiane des 365 jours précédents (>= 180 requis) ;
+    direction = rendement cumulé des 28 derniers jours de la stratégie fantôme sans filtre > 0."""
+    dates = S.index
+    bl, bs = B.where(W > 0).mean(axis=1), B.where(W < 0).mean(axis=1)
+    spread = bs - bl
+    wind = spread > spread.rolling(52, min_periods=26).median().shift(1)
+    vol30 = panel["c"]["BTC"].pct_change().rolling(30).std()
+    sun = (vol30 < vol30.rolling(365, min_periods=180).median().shift(1)).reindex(dates)
+    mom = r_u.rolling(28).sum().reindex(dates) > 0
+    return wind & sun & mom
+
+
+BABSNIPE = Idea("BABSNIPE-01", "BAB-01 « tireur d'élite » : vent, soleil, direction alignés",
+                "BAB-01 rapporte surtout quand l'écart de bêta est grand, que BTC est calme et que la stratégie fonctionne ; en attendant l'alignement on évite les semaines dangereuses ou sans substance.",
+                "Effet BAB proportionnel à l'écart de bêta (Frazzini & Pedersen 2014, de mémoire) ; jambe courte exposée aux rebonds en panique ; l'anomalie vit par vagues. Aucun mécanisme prouvé pour la combinaison.",
+                "Clôtures quotidiennes Binance de 30 cryptos (comme BAB-01).",
+                "Voir signals/carte_babsnipe.md : poids de BAB-01 appliqués seulement si vent ET soleil ET direction sont vrais ; sinon à plat ; frais 10 pb sur chaque variation ; >= 25 semaines actives ; "
+                "Sharpe >= 0,5 et >= celui de BAB-01 sans filtre + 0,2 ; p <= 0,05 contre le même nombre de semaines actives tirées au hasard.",
+                build_bab, rebal=7, quantile=0.2, cost_bps=10.0, kind="gate", scheme="beta", gate_fn=gate_snipe,
+                caveats="Données de BAB-01 déjà vues : ce n'est pas un examen vierge ; un succès ne vaut qu'une autorisation de suivi futur. Peu de semaines actives. Mêmes biais que BAB-01 (survie, emprunt non inclus).")
+
+
+def run_babsnipe(n_null: int = 1000) -> str:
+    from . import signal_lab as sl, listing_lab as ll
+    panel = sl.load_panel()
+    row = {"conception": sl.run_stage(BABSNIPE, panel, "conception", n_null=n_null)}
+    if row["conception"]["verdict"] == "PASSE":
+        row["final"] = sl.run_stage(BABSNIPE, panel, "final", n_null=n_null)
+    i = BABSNIPE
+    L = ["# BABSNIPE-01 : BAB-01 en « tireur d'élite »", "", f"- Hypothèse : {i.hypothesis}", f"- Règle : {i.rule}", f"- Limites : {i.caveats}", "",
+         "| Étape | Semaines actives / total | Tireur : Sharpe | rendement | pire baisse | BAB-01 sans filtre : Sharpe | rendement | pire baisse | Hasard (Sharpe moyen) | p | Verdict |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for name, k in (("Conception 2020-10 → 2023-12", "conception"), ("Examen final 2024 →", "final")):
+        c = row.get(k)
+        if c is None:
+            L.append(f"| {name} | — | — | — | — | — | — | — | — | — | non lancé |")
+            continue
+        L.append(f"| {name} | {c['n_trades']} / {c['n_weeks']} | {c['sharpe']:.2f} | {c['net_return']:+.0%} | {c['max_dd']:.0%} | {c['u_sharpe']:.2f} | {c['u_return']:+.0%} | {c['u_dd']:.0%} | {c['null_mean']:.2f} | {c['p_value']:.3f} | **{c['verdict']}** |")
+    # contrôle complémentaire sur l'univers large (descriptif, rien n'est inscrit au registre)
+    wide = ll.wide_panel()
+    W_idea = Idea("BABSNIPE-WIDE", "t", "h", "m", "d", "r", build_babwide, rebal=7, quantile=0.2, cost_bps=10.0, kind="gate", scheme="beta", gate_fn=gate_snipe)
+    L += ["", "## Contrôle complémentaire : même règle sur l'univers large sans biais de survie (descriptif, non inscrit au registre)", "",
+          "| Période | Semaines actives / total | Tireur : Sharpe | rendement | BABWIDE sans filtre : Sharpe | rendement |", "|---|---|---|---|---|---|"]
+    import copy
+    for name, per in (("2020-10 → 2023-12", "conception"), ("2024 → aujourd'hui", "final")):
+        c = sl.run_gate_stage(W_idea, wide, per, n_null=200, record=False)
+        L.append(f"| {name} | {c['n_trades']} / {c['n_weeks']} | {c['sharpe']:.2f} | {c['net_return']:+.0%} | {c['u_sharpe']:.2f} | {c['u_return']:+.0%} |")
+    L += ["", f"Registre : {len(sl.read_ledger())} lignes dans `signals/ledger.csv`.", "", "Ceci n'est pas un conseil financier."]
+    return "\n".join(L)

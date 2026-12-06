@@ -383,3 +383,55 @@ def test_ivol_resmom_use_only_the_past_and_weights_are_beta_neutral():
     W = sl.weights_from_scores(S, 0.2, beta=B)
     W = W[W.abs().sum(axis=1) > 0]
     assert len(W) > 50 and np.allclose((W * B.clip(lower=sl.BETA_FLOOR).reindex(W.index).fillna(0)).sum(axis=1), 0, atol=1e-9)
+
+
+def storm_panel(seed, informative):
+    """24 cryptos. Blocs de 120 jours calmes / orageux pour BTC. informative : l'alpha bêta-faible est positif en calme, très négatif en orage (le filtre sert) ; sinon aucun alpha."""
+    rng = np.random.default_rng(seed)
+    n, k = 1800, 24
+    idx = pd.date_range("2019-06-01", periods=n, freq="D")
+    calm = np.repeat(rng.integers(0, 2, n // 120 + 1), 120)[:n].astype(bool)
+    betas = np.linspace(0.4, 1.8, k)
+    m = rng.normal(0.0005, 1, n) * np.where(calm, 0.01, 0.05)
+    a = (1.8 - betas)[None, :] * np.where(calm, 0.003, -0.006)[:, None] if informative else 0.0
+    r = m[:, None] * betas + a + rng.normal(0, 0.015, (n, k))
+    c = pd.DataFrame(100 * np.cumprod(1 + r, axis=0), index=idx, columns=[f"C{i}" for i in range(k)])
+    c["BTC"] = 100 * np.cumprod(1 + m)
+    return {"c": c}
+
+
+def snipe_idea(i):
+    from tradinglab import signal_ideas as si
+    return sl.Idea(i, "t", "h", "m", "d", "r", si.build_bab, rebal=7, quantile=0.2, cost_bps=10.0, kind="gate", scheme="beta", gate_fn=si.gate_snipe)
+
+
+def test_gate_accounting_no_lookahead_and_planted(monkeypatch, tmp_path):
+    from tradinglab import signal_ideas as si
+    monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.csv")
+    monkeypatch.setattr(sl, "DESIGN", ("2020-09-01", "2023-12-31"))
+    # comptabilité : poids à zéro quand le tir est refusé, frais sur chaque variation
+    idx = pd.date_range("2024-01-01", periods=6, freq="D")
+    Wd = pd.DataFrame({"A": [0.5, 0.0], "B": [-0.5, 0.0]}, index=idx[[0, 3]])
+    R = pd.DataFrame({"A": [0.01] * 6, "B": [0.0] * 6}, index=idx)
+    out = sl.weights_to_returns(Wd, R, 10.0, idx)
+    assert abs(out.iloc[1] - (0.5 * 0.01 - 0.5 * 0.0 - (0.5 + 0.5) * 10 / 1e4)) < 1e-12           # entrée : frais sur 1,0 de poids
+    assert abs(out.iloc[4] - (0.0 - 1.0 * 10 / 1e4)) < 1e-12 and out.iloc[5] == 0                  # sortie : frais ; ensuite à plat
+    # la porte n'utilise que le passé
+    p = storm_panel(1, True)
+    S = si.build_bab(p)
+    B = -S
+    dates = S.index[::7]
+    W = sl.weights_from_scores(S.loc[dates], 0.2, B.loc[dates])
+    R2 = p["c"].pct_change()
+    r_u = sl.weights_to_returns(W, R2, 10.0, S.index)
+    g_full = si.gate_snipe(p, S.loc[dates], W, B.loc[dates], r_u)
+    cut = 900
+    pc = {"c": p["c"].iloc[:cut]}
+    Sc = si.build_bab(pc); Bc = -Sc; dc = Sc.index[::7]
+    Wc = sl.weights_from_scores(Sc.loc[dc], 0.2, Bc.loc[dc])
+    ruc = sl.weights_to_returns(Wc, pc["c"].pct_change(), 10.0, Sc.index)
+    g_cut = si.gate_snipe(pc, Sc.loc[dc], Wc, Bc.loc[dc], ruc)
+    pd.testing.assert_series_equal(g_full.loc[:g_cut.index[-1]].astype(bool), g_cut.astype(bool))
+    # effet planté (le filtre sert) accepté ; bruit refusé
+    assert sl.run_stage(snipe_idea("G-01"), storm_panel(1, True), "conception", n_null=100)["verdict"] == "PASSE"
+    assert sl.run_stage(snipe_idea("G-02"), storm_panel(2, False), "conception", n_null=100)["verdict"] == "REFUSÉE"
