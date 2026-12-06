@@ -25,6 +25,7 @@ python run_lab.py research --symbol SPY         # prix réels, téléchargés sa
 python run_lab.py research --csv mes_prix.csv   # colonnes : date, open, high, low, close
 python run_lab.py multi --selftest              # multi-actifs : simulation (bruit refusé, paires plantées acceptées)
 python run_lab.py multi                         # 20 ETF réels via yfinance
+python run_lab.py multi --crypto                # 12 cryptos (frais 10 pb, financement 10 %/an)
 python -m pytest -q                             # 11 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 

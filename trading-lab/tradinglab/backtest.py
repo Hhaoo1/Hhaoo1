@@ -38,12 +38,12 @@ class Metrics:
         return self.__dict__.copy()
 
 
-def metrics(returns: pd.Series, position: pd.Series | None = None) -> Metrics:
+def metrics(returns: pd.Series, position: pd.Series | None = None, periods: int = TRADING_DAYS) -> Metrics:
     r = returns.dropna()
     if len(r) < 2:
         return Metrics(len(r), 0, 0.0, 0.0, 0.0, 0.0)
     std = r.std()
-    sharpe = float(r.mean() / std * np.sqrt(TRADING_DAYS)) if std > 0 else 0.0
+    sharpe = float(r.mean() / std * np.sqrt(periods)) if std > 0 else 0.0
     equity = (1 + r).cumprod()
     dd = float((equity / equity.cummax() - 1).min())
     traded = r[r != 0]

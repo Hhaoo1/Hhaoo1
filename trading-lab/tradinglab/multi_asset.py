@@ -22,18 +22,35 @@ UNIVERSE = ["SPY", "QQQ", "IWM", "EFA", "EEM", "TLT", "IEF", "LQD", "HYG", "GLD"
 # Paires choisies par la logique économique (jamais par les données, pour ne pas tricher)
 PAIRS = [("GLD", "SLV"), ("XLE", "USO"), ("QQQ", "XLK"), ("LQD", "HYG"),
          ("TLT", "IEF"), ("IWM", "SPY"), ("EFA", "EEM")]
+CRYPTO_UNIVERSE = ["BTC-USD", "ETH-USD", "XRP-USD", "LTC-USD", "BCH-USD", "XLM-USD",
+                   "TRX-USD", "BNB-USD", "ADA-USD", "DOGE-USD", "ETC-USD", "LINK-USD"]
+# Paires fixées AVANT de regarder les résultats
+CRYPTO_PAIRS = [("ETH-USD", "BTC-USD"), ("LTC-USD", "BCH-USD"), ("XRP-USD", "XLM-USD"), ("BNB-USD", "ETH-USD")]
+PERIODS = backtest.TRADING_DAYS     # jours de bourse par an (252) ; 365 pour la crypto
 WARMUP = 260
+
+
+def configure(pairs=None, periods: int = backtest.TRADING_DAYS) -> None:
+    """Adapte le labo à un autre marché (paires, nombre de jours par an)."""
+    global PAIRS, PERIODS
+    if pairs is not None:
+        PAIRS = pairs
+    PERIODS = periods
+
 MIN_ACTIVE_DAYS = 60
 
 
 # ----------------------------------------------------------------------------- données
-def download_returns(tickers: list[str] = UNIVERSE, start: str = "2010-01-01") -> pd.DataFrame:
+def download_returns(tickers: list[str] | None = None, start: str = "2010-01-01", drop_last: bool = False) -> pd.DataFrame:
     import yfinance as yf
+    tickers = tickers or UNIVERSE
     raw = yf.download(tickers, start=start, auto_adjust=True, progress=False)["Close"]
     px = raw.dropna(how="any")
     missing = [t for t in tickers if t not in px.columns]
     if missing:
         raise RuntimeError(f"Actifs sans données : {missing}")
+    if drop_last:                      # la bougie du jour n'est pas terminée (crypto : 24h/24)
+        px = px.iloc[:-1]
     return px[tickers].pct_change().dropna()
 
 
@@ -160,7 +177,7 @@ def run(W: pd.DataFrame, R: pd.DataFrame, cost_bps: float = 2.0, borrow_bps_year
     Wl = W.shift(1).fillna(0.0)
     gross = (Wl * R).sum(axis=1)
     turnover = Wl.diff().abs().sum(axis=1).fillna(0.0)
-    borrow = Wl.clip(upper=0).abs().sum(axis=1) * borrow_bps_year / 1e4 / backtest.TRADING_DAYS
+    borrow = Wl.clip(upper=0).abs().sum(axis=1) * borrow_bps_year / 1e4 / PERIODS
     return gross - turnover * cost_bps / 1e4 - borrow
 
 
@@ -185,16 +202,16 @@ class MVerdict:
 
 
 def select(R: pd.DataFrame, cost_bps: float = 2.0, train_frac: float = 0.6,
-           strategies: list[MStrategy] | None = None) -> MSelection:
+           strategies: list[MStrategy] | None = None, borrow_bps: float = 30.0) -> MSelection:
     strategies = strategies or candidates()
     cut = int(len(R) * train_frac)
     table, best = [], None
     for s in strategies:
         W = s.weights(R)
-        r = run(W, R, cost_bps)
+        r = run(W, R, cost_bps, borrow_bps)
         active = (W.abs().sum(axis=1) > 0)
-        tr = backtest.metrics(r.iloc[WARMUP:cut])
-        te = backtest.metrics(r.iloc[cut:])
+        tr = backtest.metrics(r.iloc[WARMUP:cut], periods=PERIODS)
+        te = backtest.metrics(r.iloc[cut:], periods=PERIODS)
         table.append((s.name, tr.sharpe, te.sharpe))
         if active.iloc[WARMUP:cut].sum() < MIN_ACTIVE_DAYS:
             continue
@@ -205,10 +222,10 @@ def select(R: pd.DataFrame, cost_bps: float = 2.0, train_frac: float = 0.6,
     return MSelection(best[0], best[1], best[2], table, len(strategies))
 
 
-def evaluate(R: pd.DataFrame, cost_bps: float = 2.0, n_null: int = 40, seed: int = 321,
+def evaluate(R: pd.DataFrame, cost_bps: float = 2.0, n_null: int = 40, seed: int = 321, borrow_bps: float = 30.0,
              min_test_sharpe: float = 0.5, max_test_drawdown: float = -0.25) -> MVerdict:
-    sel = select(R, cost_bps)
-    null = [select(shuffled_days(R, seed + b), cost_bps).test.sharpe for b in range(n_null)]
+    sel = select(R, cost_bps, borrow_bps=borrow_bps)
+    null = [select(shuffled_days(R, seed + b), cost_bps, borrow_bps=borrow_bps).test.sharpe for b in range(n_null)]
     p = (1 + sum(1 for x in null if x >= sel.test.sharpe)) / (n_null + 1)
     reasons, ok = [], True
     if sel.train.sharpe <= 0:
@@ -230,14 +247,14 @@ def _fmt(m) -> str:
     return (f"Sharpe {m.sharpe:.2f} · rendement {m.total_return:+.1%} · pire baisse {m.max_drawdown:.0%}")
 
 
-def report(label: str, R: pd.DataFrame, v: MVerdict, cost_bps: float = 2.0) -> str:
+def report(label: str, R: pd.DataFrame, v: MVerdict, cost_bps: float = 2.0, borrow_bps: float = 30.0) -> str:
     s = v.selection
     pos_test = sum(1 for _, _, te in s.table if te > 0)
     top = sorted(s.table, key=lambda x: -x[1])[:6]
     L = [f"# Rapport multi-actifs : {label}", "",
          f"**Verdict : {'✅ ACCEPTÉE pour le test en argent fictif' if v.accepted else '❌ REFUSÉE'}**", "",
          f"{R.shape[1]} actifs · {len(R)} jours ({R.index[0].date()} → {R.index[-1].date()}) · "
-         f"{s.n_candidates} stratégies · frais {cost_bps} pb par achat/vente + 0,30 %/an d'emprunt sur les ventes à découvert", "",
+         f"{s.n_candidates} stratégies · frais {cost_bps} pb par achat/vente + {borrow_bps/100:.2f} %/an d'emprunt sur les ventes à découvert", "",
          f"Une seule retenue (choisie sur les 60 % premiers jours) : `{s.strategy.name}`", "",
          "## Résultats", "",
          f"- Apprentissage : {_fmt(s.train)}",

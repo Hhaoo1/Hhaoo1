@@ -22,6 +22,7 @@ def main() -> int:
     m.add_argument("--cost-bps", type=float, default=2.0)
     m.add_argument("--null", type=int, default=40)
     m.add_argument("--selftest", action="store_true")
+    m.add_argument("--crypto", action="store_true", help="12 cryptos : frais 10 pb, financement 10 %/an, 365 j/an")
     r = sub.add_parser("research")
     r.add_argument("--csv")
     r.add_argument("--symbol")
@@ -36,6 +37,12 @@ def main() -> int:
             for label, R in (("SIMULATION BRUIT PUR (doit être REFUSÉ)", ma.synthetic_universe(2500, 5)),
                              ("SIMULATION PAIRE PLANTÉE (doit être ACCEPTÉ)", ma.synthetic_universe(2500, 5, planted=True))):
                 print(ma.report(label, R, ma.evaluate(R, a.cost_bps, a.null), a.cost_bps), "\n")
+            return 0
+        if a.crypto:
+            ma.configure(ma.CRYPTO_PAIRS, 365)
+            R = ma.download_returns(ma.CRYPTO_UNIVERSE, "2017-01-01", drop_last=True)
+            cost, borrow = (a.cost_bps if a.cost_bps != 2.0 else 10.0), 1000.0
+            print(ma.report("12 cryptos", R, ma.evaluate(R, cost, a.null, borrow_bps=borrow), cost, borrow))
             return 0
         R = ma.load_returns_csv(a.csv) if a.csv else ma.download_returns(start=a.start)
         print(ma.report("ETF réels", R, ma.evaluate(R, a.cost_bps, a.null), a.cost_bps))
