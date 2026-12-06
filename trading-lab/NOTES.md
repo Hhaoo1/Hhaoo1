@@ -166,4 +166,4 @@
 - Conception 2020-10..2023-12 : Sharpe 2,06, +927 %, pire baisse -21 %, p 0,001 → PASSE. Examen final 2024-01.. (une fois) : Sharpe 0,79, +57 %, p 0,014 → PASSE.
 - Vérifications post-hoc (descriptives) : bêta BTC réalisé ≈ 0 ; pas d'anticipation (signal retardé : 1,61) ; frais ×4 : 0,60 sur l'examen final ; pas de dépendance à une crypto. MAIS : emprunt de la jambe courte non inclus : 30 %/an → Sharpe final 0,35 ; 60 % → -0,09 ; 2026 : -29 % (9 mois négatifs sur 12) ; biais de survie.
 - Statut : candidate pour le suivi futur en argent fictif (étape 5 de la procédure). Pas de capital réel, pas de déclaration de « stratégie validée ». À faire : tracker quotidien avec emprunt à 30 % et 60 % en sensibilité, jugement après 120 jours.
-- Registre : 15 essais, 1 idée a passé les deux examens (sous réserve).
+- Registre : 17 lignes (BAB-01 en compte 2 ; les décomptes « 12, 13, 14 essais » des entrées précédentes étaient sous-estimés de 1 : lignes réelles dans signals/ledger.csv). 1 idée a passé les deux examens (sous réserve).
