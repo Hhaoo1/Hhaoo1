@@ -1,0 +1,6 @@
+numpy>=1.26
+pandas>=2.0
+# Optionnel : téléchargement des prix réels sur votre PC
+# yfinance>=0.2
+# Pour lancer les tests
+pytest>=8
