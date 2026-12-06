@@ -155,6 +155,12 @@ BACKLOG = [
     ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "TESTÉE : REFUSÉE à la conception (Sharpe 1,27 contre 1,06, mais baisse -55 % contre -49 % à exposition égale ; p 0,050 > 0,0083)"),
     ("BAB-01", "Parier contre le bêta, neutre en bêta", "TESTÉE : PASSE conception (Sharpe 2,06) ET examen final (Sharpe 0,79, p 0,014) ; fragile (emprunt non inclus, 2026 négative) : suivi futur à mettre en place (rapport_bab_2026-12-06.md)"),
     ("DOMROT-01", "Rotation BTC ↔ altcoins selon la force relative à 30 jours", "TESTÉE : REFUSÉE à la conception (Sharpe 1,49 contre 1,21, mais p 0,020 > 0,0083) (rapport_domrot_2026-12-06.md)"),
+    ("IVOL-01", "Faible volatilité idiosyncratique (retirée de BTC), neutre en bêta", "CARTE ÉCRITE (signals/cartes_lot3.md) : extension du moteur bêta à coder"),
+    ("RESMOM-01", "Momentum résiduel à 28 jours, neutre en bêta", "CARTE ÉCRITE (signals/cartes_lot3.md) : extension du moteur bêta à coder"),
+    ("HIGH90-01", "Proximité du plus haut sur 90 jours", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur prêt"),
+    ("VOLREV-01", "Inversion de 7 jours conditionnée au volume", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur prêt"),
+    ("BABWIDE-01", "Réplication de BAB-01 sur l'univers large sans biais de survie", "CARTE ÉCRITE (signals/cartes_lot3.md) : chargeur d'univers large à coder ; pas un test indépendant"),
+    ("HOUR-01", "Achat de BTC de 21 h à 23 h UTC", "CARTE ÉCRITE (signals/cartes_lot3.md) : moteur horaire à coder ; plausibilité très faible (frais)"),
 ]
 
 

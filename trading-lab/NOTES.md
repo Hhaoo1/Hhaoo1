@@ -180,3 +180,10 @@
 - Conception 2019-2023 : Sharpe 1,49 (+7457 %, pire baisse -78 %) contre 1,21 pour la référence 50/50 (gain +0,28 ≥ 0,2) ; p 0,020 > seuil du lot 0,0083 → REFUSÉE. Examen final non lancé. BTC seul 1,06, panier altcoins seul 1,22.
 - Biais de survie du panier d'altcoins : résultat favorable aux altcoins = suspect de toute façon.
 - Lot 2 terminé : XMOM-01 refusée (final), REV7-01 refusée, TREND-01 refusée, BREADTH-01 refusée, BAB-01 PASSE (suivi futur en cours), DOMROT-01 refusée. Registre : 19 lignes.
+
+## Lot 3 d'idées (cartes seulement), 2026-12-06
+- 6 cartes dans `signals/cartes_lot3.md` : IVOL-01, RESMOM-01, HIGH90-01, VOLREV-01, BABWIDE-01, HOUR-01. Rien n'a été testé. Seuil du lot 0,05/6.
+- Orientation tirée du lot 2 : seul BAB-01 (neutre en bêta) a passé ; les filtres de risque échouent ; le momentum brut s'érode.
+- BABWIDE-01 = vérification de BAB-01 sur 60 cryptos liquides par date, suspendues comprises (sans biais de survie) ; PAS un test indépendant (mêmes périodes, 30 cryptos incluses).
+- HOUR-01 : fenêtre 21-23 h UTC tirée d'une analyse praticienne non revue par des pairs (Quantpedia) ; les articles revus par des pairs trouvent des effets horaires non persistants ; 20 pb de frais par jour rendent l'idée presque certainement non rentable.
+- Les citations académiques (Ang et al. 2006, Blitz et al. 2011, George & Hwang 2004, Llorente et al. 2002) sont de mémoire : à vérifier avant de s'y fier.
