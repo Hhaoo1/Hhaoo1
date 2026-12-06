@@ -19,6 +19,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("selftest")
+    sub.add_parser("carry", help="portage : comptant + perpétuel vendeur (financement)")
+    sub.add_parser("candles", help="les figures de chandeliers prédisent-elles le lendemain ?")
     m = sub.add_parser("multi", help="stratégies multi-actifs sur ~20 ETF")
     m.add_argument("--csv", help="prix ajustés, une colonne par actif")
     m.add_argument("--start", default="2010-01-01")
@@ -34,6 +36,25 @@ def main() -> int:
     r.add_argument("--cost-bps", type=float, default=2.0, help="frais par côté, en points de base")
     r.add_argument("--null", type=int, default=40, help="nombre de tirages de hasard")
     a = ap.parse_args()
+
+    if a.cmd == "carry":
+        from tradinglab import carry
+        print(carry.run_study())
+        return 0
+
+    if a.cmd == "candles":
+        import pandas as pd, yfinance as yf
+        from tradinglab import candles
+        sets = {}
+        for t in ("SPY", "QQQ", "BTC-USD", "ETH-USD"):
+            raw = yf.download(t, start="2010-01-01", auto_adjust=False, progress=False)
+            if isinstance(raw.columns, pd.MultiIndex):
+                raw.columns = raw.columns.get_level_values(0)
+            sets[t] = data_agent._clean(raw).iloc[:-1]       # dernière bougie incomplète
+        res, n = candles.run(sets)
+        print(f"{n} tests ; significatifs avant correction : {(res.p < .05).sum()} ; après correction : {(res.p_corr < .05).sum()}")
+        print(res.sort_values("p").round(3).head(10).to_string(index=False))
+        return 0
 
     if a.cmd == "multi":
         from tradinglab import multi_asset as ma

@@ -27,7 +27,9 @@ python run_lab.py multi --selftest              # multi-actifs : simulation (bru
 python run_lab.py multi                         # 20 ETF réels via yfinance
 python run_lab.py multi --crypto                # 12 cryptos (frais 10 pb, financement 10 %/an)
 python run_lab.py multi --hyperliquid          # prix + taux de financement publics d'Hyperliquid (lecture seule)
-python -m pytest -q                             # 13 tests, dont « aucune stratégie ne regarde l'avenir »
+python run_lab.py carry                        # portage : comptant + perpétuel vendeur (financement)
+python run_lab.py candles                       # les figures de chandeliers prédisent-elles le lendemain ?
+python -m pytest -q                             # 15 tests, dont « aucune stratégie ne regarde l'avenir »
 ```
 
 ## Comment il évite de se mentir

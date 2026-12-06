@@ -4,3 +4,4 @@ pandas>=2.0
 # yfinance>=0.2
 # Pour lancer les tests
 pytest>=8
+scipy>=1.11

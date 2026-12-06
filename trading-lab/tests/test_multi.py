@@ -58,3 +58,28 @@ def test_funding_strategies_no_lookahead():
         for i in (400, 650):
             part = s.weights(R0.iloc[: i + 1], F0.iloc[: i + 1]).iloc[-1]
             assert np.allclose(part.to_numpy(), full.iloc[i].to_numpy()), f"{s.name} utilise le futur (jour {i})"
+
+
+def test_carry_neutral_and_funding_income():
+    from tradinglab import carry
+    idx = pd.bdate_range("2024-01-01", periods=200)
+    rnd = pd.DataFrame(np.random.default_rng(1).normal(0, 0.02, (200, 2)), index=idx, columns=["BTC", "ETH"])
+    F0 = pd.DataFrame(0.0, index=idx, columns=["BTC", "ETH"])
+    rule = carry.Rule("t", ["BTC", "ETH"], None)
+    flat = carry.pnl(rule, rnd, rnd, F0)                     # comptant == perpétuel, aucun financement
+    assert flat.iloc[5:].abs().max() < 1e-3                  # seulement le petit coût de rééquilibrage
+    assert flat.sum() < 0                                    # les frais ne sont jamais gratuits
+    paid = carry.pnl(rule, rnd, rnd, F0 + 0.0003)            # le vendeur touche le loyer
+    assert paid.iloc[5:].mean() > flat.iloc[5:].mean() + 0.0002
+    neg = carry.pnl(rule, rnd, rnd, F0 - 0.0003)             # financement négatif : il paie
+    assert neg.iloc[5:].mean() < flat.iloc[5:].mean() - 0.0002
+
+
+def test_carry_threshold_no_lookahead():
+    from tradinglab import carry
+    idx = pd.bdate_range("2024-01-01", periods=300)
+    F = pd.DataFrame(np.random.default_rng(2).normal(0.0003, 0.0003, (300, 2)), index=idx, columns=["BTC", "ETH"])
+    rule = carry.Rule("t", ["BTC", "ETH"], 0.05)
+    full = carry.weights(rule, F)
+    for i in (50, 150, 250):
+        assert np.allclose(carry.weights(rule, F.iloc[: i + 1]).iloc[-1].to_numpy(), full.iloc[i].to_numpy())
