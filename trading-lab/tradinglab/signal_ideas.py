@@ -149,8 +149,8 @@ BACKLOG = [
     ("OI-01", "Variation de l'intérêt ouvert avec le prix", "NON TESTABLE maintenant : historique d'intérêt ouvert indisponible (Binance futures bloqué, Hyperliquid = valeur du moment seulement) ; un instantané quotidien est enregistré depuis le suivi (forward/oi) pour tester dans quelques mois"),
     ("SEASON-01", "Une seule hypothèse de saisonnalité déclarée (ex. week-end), pas un balayage des 168 heures", "TESTÉE : effet lundi sur BTC (voir rapport_season_2026-12-06.md)"),
     ("LIST-01", "Annonces de cotation / retrait de cryptos", "TESTÉE sous forme réduite : dérive après la cotation elle-même (annonces indisponibles) (voir rapport_listing_2026-12-06.md)"),
-    ("XMOM-01", "Momentum transversal à 28 jours (long 20 % forts, short 20 % faibles)", "CARTE ÉCRITE (signals/cartes_lot2.md) : moteur prêt"),
-    ("REV7-01", "Retour à la moyenne à 7 jours", "CARTE ÉCRITE (signals/cartes_lot2.md) : moteur prêt"),
+    ("XMOM-01", "Momentum transversal à 28 jours (long 20 % forts, short 20 % faibles)", "TESTÉE : passe la conception (Sharpe 1,50, p 0,001) puis REFUSÉE à l'examen final (Sharpe -0,19) (rapport_lot2_xmom_rev7_2026-12-06.md)"),
+    ("REV7-01", "Retour à la moyenne à 7 jours", "TESTÉE : REFUSÉE à la conception (Sharpe -0,60)"),
     ("TREND-01", "BTC+ETH détenus seulement au-dessus de la moyenne 100 jours (taille de position)", "CARTE ÉCRITE : moteur overlay prêt"),
     ("BREADTH-01", "Largeur de marché (part des cryptos au-dessus de leur moyenne 50 j) comme interrupteur sur BTC", "CARTE ÉCRITE : petite extension du moteur à faire avant"),
     ("BAB-01", "Parier contre le bêta, neutre en bêta", "CARTE ÉCRITE : pondération neutre en bêta à coder + tester avant"),
@@ -321,3 +321,41 @@ def run_listing(n_null: int = 2000) -> str:
             row["final"] = ll.run_stage(idea, data, "final", n_null)
         rows.append(row)
     return report_listing(rows, sl.read_ledger())
+
+
+# --------------------------------------------------------------------------- lot 2 : cartes dans signals/cartes_lot2.md (règles gelées avant le test)
+LOT2_SIZE = 6                                   # seuil du lot : 0,05 / 6 pour toutes les idées du lot 2 (déclaré dans la carte)
+
+
+def build_xmom(p):
+    """Score = rendement sur 28 jours (clôture t-28 -> t). Plus haut = acheter."""
+    return p["c"] / p["c"].shift(28) - 1
+
+
+def build_rev7(p):
+    """Score = - rendement sur 7 jours (clôture t-7 -> t). Les plus faibles = acheter."""
+    return -(p["c"] / p["c"].shift(7) - 1)
+
+
+LOT2_IDEAS = [
+    Idea("XMOM-01", "Momentum transversal à 28 jours", "Les cryptos qui ont le plus monté sur 28 jours continuent à surperformer la semaine suivante.",
+         "Sous-réaction à l'information et attention qui s'étale (Liu, Tsyvinski & Wu 2022, de mémoire).", "Clôtures quotidiennes Binance (30 cryptos)",
+         "Score = rendement 28 j ; long 20 % les plus hauts, short 20 % les plus bas ; 7 jours ; frais 10 pb ; une seule variante.", build_xmom,
+         caveats="Biais de survie : flatte le momentum (seules les gagnantes durables sont dans le panier). Neutre en dollars, pas en bêta."),
+    Idea("REV7-01", "Retour à la moyenne à 7 jours", "Les cryptos qui ont le plus monté sur 7 jours sous-performent la semaine suivante.",
+         "Pression temporaire de liquidité, les teneurs de marché sont payés pour absorber (Jegadeesh 1990, Lehmann 1990 sur actions, de mémoire).", "Clôtures quotidiennes Binance (30 cryptos)",
+         "Score = - rendement 7 j ; long 20 % les plus bas, short 20 % les plus hauts ; 7 jours ; frais 10 pb ; une seule variante.", build_rev7,
+         caveats="Rotation hebdomadaire : les frais pèsent. Biais de survie : flatte l'achat des perdantes qui se sont redressées."),
+]
+
+
+def run_lot2(n_null: int = 1000) -> str:
+    from . import signal_lab as sl
+    panel = sl.load_panel()
+    rows = []
+    for idea in LOT2_IDEAS:
+        row = dict(idea=idea, conception=sl.run_stage(idea, panel, "conception", batch_size=LOT2_SIZE, n_null=n_null))
+        if row["conception"]["verdict"] == "PASSE":
+            row["final"] = sl.run_stage(idea, panel, "final", batch_size=1, n_null=n_null)
+        rows.append(row)
+    return report(rows, LOT2_SIZE, sl.read_ledger())

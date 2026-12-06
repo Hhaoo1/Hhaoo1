@@ -141,3 +141,9 @@
 - 6 cartes écrites avant tout calcul dans `signals/cartes_lot2.md` : XMOM-01, REV7-01, TREND-01, BREADTH-01, BAB-01, DOMROT-01. Seuil du lot 0,05/6 = 0,0083. Rien n'a été testé.
 - Écartées d'emblée (déjà testées / données consommées / indisponibles) : paires ETH/BTC, asymétrie, funding contraire, effets de calendrier de fin de mois et halvings, on-chain.
 - À faire avant tout test : appliquer le seuil du lot aux moteurs overlay/season ; coder BAB (poids neutres en bêta) et la commutation, avec tests plantés. Les citations (Liu-Tsyvinski-Wu, Frazzini-Pedersen, Jegadeesh) sont de mémoire : à vérifier avant de s'y fier.
+
+## Lot 2 : XMOM-01 et REV7-01 testées, 2026-12-06 (seuil du lot 0,05/6 = 0,0083)
+- REV7-01 : conception Sharpe -0,60, -61 %, p 0,68 => REFUSÉE (le contraire du retour à la moyenne n'est pas une hypothèse déclarée : on ne l'inverse pas).
+- XMOM-01 : conception 2020-10..2023-12 Sharpe 1,50, +312 %, pire baisse -19 %, p 0,001 => PASSE ; examen final 2024-01.. : Sharpe -0,19, -19 %, p 0,29 => REFUSÉE. L'idée est close.
+- Décomposition par année (descriptive, après coup, ne change pas le verdict) : 2021 Sharpe 2,61 (+204 %) ; 2022 0,64 ; 2023 0,78 ; 2024 0,37 ; 2025 -0,08 ; 2026 -1,06. La conception reposait surtout sur 2021 ; l'avantage s'est érodé ensuite (idée connue, capital qui l'arbitre ?). Biais de survie favorable au momentum dans toutes les périodes.
+- Registre : 12 essais, 0 idée validée. Restent TREND-01, BREADTH-01, BAB-01, DOMROT-01 (seuil du lot à appliquer aux moteurs overlay/commutation).

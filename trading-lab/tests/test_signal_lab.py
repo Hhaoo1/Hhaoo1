@@ -209,3 +209,14 @@ def test_season_passes_planted_monday_and_refuses_noise(monkeypatch, tmp_path):
     monkeypatch.setattr(sl, "LEDGER", tmp_path / "l.csv")
     assert sl.run_stage(season_idea("S-01"), season_panel(1, True), "conception", n_null=100)["verdict"] == "PASSE"
     assert sl.run_stage(season_idea("S-02"), season_panel(2, False), "conception", n_null=100)["verdict"] == "REFUSÉE"
+
+
+def test_lot2_scores_use_only_the_past():
+    from tradinglab import signal_ideas as si
+    rng = np.random.default_rng(4)
+    idx = pd.date_range("2022-01-01", periods=120, freq="D")
+    c = pd.DataFrame(100 * np.cumprod(1 + rng.normal(0, 0.02, (120, 5)), axis=0), index=idx, columns=list("ABCDE"))
+    for idea in si.LOT2_IDEAS:
+        full = idea.build({"c": c})
+        cut = idea.build({"c": c.iloc[:90]})
+        pd.testing.assert_frame_equal(full.iloc[:90], cut)
