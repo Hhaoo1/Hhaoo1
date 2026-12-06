@@ -124,6 +124,23 @@ MONDAY = Idea("SEASON-01", "Effet lundi sur le bitcoin",
 SEASON_IDEAS = [MONDAY]
 
 
+def build_listing(panel):
+    """Règle appliquée par tradinglab/listing_lab.py (événement = première bougie d'une paire USDT ; vente à découvert J+2 -> J+31). Pas de panel commun."""
+    return None
+
+
+LISTING = Idea("LIST-01", "Dérive après cotation (vente à découvert)",
+               "Après leur cotation sur Binance, les cryptos sous-performent le marché sur les semaines suivantes.",
+               "Pic d'attention et offre des premiers détenteurs (initiés, airdrops) à la cotation ; les nouvelles cotations reculent ensuite (documenté sur les introductions en bourse d'actions : sous-performance à long terme, Ritter 1991 ; crypto : à vérifier).",
+               "Bougies journalières Binance de TOUTES les paires USDT de exchangeInfo, y compris suspendues (statut BREAK) = pas de biais de survie.",
+               "Événement = première bougie J. Vente à découvert à l'ouverture de J+2, clôture à la clôture de J+31. Frais 20 pb par côté + 3 pb/jour de portage. 5 % du capital par position. "
+               "Conception : cotations 2019-02..2023-12 ; examen final : cotations 2024-01+ (une fois). Critères : >= 50 événements, rendement moyen net > 0 ET > 0 sans les 3 pires événements, p <= 0,05 contre des ventes de 30 jours tirées au hasard, Sharpe >= 0,5, baisse maximale >= -35 %.",
+               build_listing, rebal=30, cost_bps=20.0, kind="listing",
+               kill="Un critère manqué : abandon, pas de changement de durée ni de jour d'entrée.",
+               caveats="Les ANNONCES ne sont pas testées (calendrier indisponible) : seulement la cotation elle-même. Vendre à découvert une nouvelle cotation est souvent impossible ou très coûteux (emprunt rare) : le test suppose un accès à 3 pb/jour, ce qui est OPTIMISTE. Un squeeze extrême est une perte non plafonnée.")
+LISTING_IDEAS = [LISTING]
+
+
 # Idées à tester ensuite (pas encore implémentées ; carte à remplir avant de coder). « Données » = ce qu'il manque.
 BACKLOG = [
     ("BASIS-01", "Prime du perpétuel (premium) comme prédicteur du lendemain", "NON TESTÉE : trop proche de funding_xs et mêmes données Hyperliquid (depuis 2023) déjà consommées : pas de passé vierge. Seulement via le suivi futur."),
@@ -131,7 +148,7 @@ BACKLOG = [
     ("VOLMGMT-01", "Exposition à BTC/ETH réduite quand la volatilité prévue monte (gestion par la volatilité)", "TESTÉE (voir rapport_volmgmt_2026-12-06.md)"),
     ("OI-01", "Variation de l'intérêt ouvert avec le prix", "NON TESTABLE maintenant : historique d'intérêt ouvert indisponible (Binance futures bloqué, Hyperliquid = valeur du moment seulement) ; un instantané quotidien est enregistré depuis le suivi (forward/oi) pour tester dans quelques mois"),
     ("SEASON-01", "Une seule hypothèse de saisonnalité déclarée (ex. week-end), pas un balayage des 168 heures", "TESTÉE : effet lundi sur BTC (voir rapport_season_2026-12-06.md)"),
-    ("LIST-01", "Annonces de cotation / retrait de cryptos", "calendrier d'annonces indisponible via les sources publiques utilisées"),
+    ("LIST-01", "Annonces de cotation / retrait de cryptos", "TESTÉE sous forme réduite : dérive après la cotation elle-même (annonces indisponibles) (voir rapport_listing_2026-12-06.md)"),
 ]
 
 
@@ -269,3 +286,32 @@ def run_season(n_null: int = 1000) -> str:
             row["final"] = sl.run_stage(idea, panel, "final", n_null=n_null)
         rows.append(row)
     return report_season(rows, sl.read_ledger())
+
+
+def report_listing(rows: list[dict], ledger: pd.DataFrame) -> str:
+    L = ["# LIST-01 : dérive après cotation sur Binance", ""]
+    for r in rows:
+        i = r["idea"]
+        L += [f"- Hypothèse : {i.hypothesis}", f"- Mécanisme : {i.mechanism}", f"- Données : {i.data}", f"- Règle (gelée avant le test) : {i.rule}", f"- Arrêt : {i.kill}", "",
+              "| Étape | Période des cotations | Événements | Rendement moyen/événement | médian | sans les 3 pires | pire | Hasard (moyenne) | p | Sharpe (5 % du capital) | pire baisse | Verdict |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for name, per, k in (("Conception", "2019-02 → 2023-12", "conception"), ("Examen final", "2024-01 → aujourd'hui", "final")):
+            c = r.get(k)
+            if c is None:
+                L.append(f"| {name} | — | — | — | — | — | — | — | — | — | — | non lancé |")
+                continue
+            L.append(f"| {name} | {per} | {c['n_events']} | {c['mean_trade']:+.1%} | {c['median_trade']:+.1%} | {c['trimmed']:+.1%} | {c['worst']:+.0%} | {c['null_mean']:+.1%} | {c['p_value']:.3f} | {c['sharpe']:.2f} | {c['max_dd']:.0%} | **{c['verdict']}** |")
+        L += ["", f"Limites : {i.caveats}", ""]
+    L += [f"Registre : {len(ledger)} essais dans `signals/ledger.csv`.", "", "Ceci n'est pas un conseil financier."]
+    return "\n".join(L)
+
+
+def run_listing(n_null: int = 2000) -> str:
+    from . import signal_lab as sl, listing_lab as ll
+    data = ll.load()
+    rows = []
+    for idea in LISTING_IDEAS:
+        row = dict(idea=idea, conception=ll.run_stage(idea, data, "conception", n_null))
+        if row["conception"]["verdict"] == "PASSE":
+            row["final"] = ll.run_stage(idea, data, "final", n_null)
+        rows.append(row)
+    return report_listing(rows, sl.read_ledger())

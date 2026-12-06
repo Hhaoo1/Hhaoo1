@@ -129,3 +129,10 @@
 - SEASON-01 : UN seul jour déclaré avant le test, d'après la littérature (Caporale & Plastun) et non d'après les données : lundi UTC, long BTC dimanche->lundi. Hasard = 1000 tirages de jours au hasard (mêmes frais).
 - Conception 2019-2023 : Sharpe 0,41, +47 %, pire baisse -50 %, lundi +0,43 % contre +0,16 % les autres jours, p = 0,21 => REFUSÉE (la différence est dans le bruit : 1 jour sur 7). Examen final non lancé. On n'essaie pas un autre jour (balayage interdit).
 - Registre : 9 essais, 0 idée validée. LIST-01 reste sans données.
+
+## Carte du BACKLOG : LIST-01 (dérive après cotation), 2026-12-06 : REFUSÉE
+- Réduite : les annonces sont inaccessibles, on teste la cotation elle-même (première bougie). Univers sans biais de survie : exchangeInfo contient 217 paires suspendues (BREAK) en plus des 536 actives ; 725 cryptos USDT téléchargées (UP/DOWN/stables exclues).
+- Règle gelée : vente à découvert à l'ouverture de J+2, sortie clôture J+31, frais 20 pb par côté + 3 pb/jour de portage, 5 % du capital par position. Conception : cotations 2019-02..2023-12.
+- Résultat : 390 événements ; la vente gagne dans 68 % des cas (médiane +18 %) mais la moyenne est +0,1 % : quelques squeezes énormes (GMT/STEPN x19 en 30 jours = -1872 %, YFI -465 %) effacent tout. Sans les 3 pires : +7 %. Sharpe 0,01, pire baisse -94 %. Meilleur que le hasard (p 0,002 : vendre un altcoin au hasard perd -26 % en moyenne sur la période) mais refusée par la règle. Examen final non lancé.
+- Lecture : « les nouvelles cotations baissent le plus souvent » est vrai, mais le gain est plafonné (100 %) et la perte ne l'est pas, avec un emprunt introuvable sur ces coins en pratique (hypothèse de portage déjà optimiste).
+- Registre : 10 essais, 0 validée. BACKLOG : plus de carte testable (OI-01 attend des données ; BASIS-01 non testable sur passé vierge).
