@@ -282,3 +282,4 @@
 
 - 2026-12-07 TOM-01 (tournant du mois, SPY) : conception REFUSÉE (Sharpe 0,50, p=0,054 > 0,05). Final non lancé. Essai n°29 au registre. Pas de réglage a posteriori.
 - 2026-12-07 XCTRY-01 (momentum 17 ETF pays, données vierges) : conception REFUSÉE (Sharpe 0,04, pire baisse -72 %, p=0,064). Final non lancé. Essai n°30. Note: sl.stats annualise en 365 jours (TOM-01 corrigé ~0,42, verdict inchangé).
+- 2026-12-07 TREND-DEMO : bot de suivi de tendance en simulation (Turtle 55/20, arrêt 2 ATR, risque 1 %/position, plafond 6 %), 8 perpétuels HL, 200 $ fictifs, branché sur forward.py (erreurs -> forward/trend_bot/erreur.txt), commande run_lab.py trendbot. Hors règle v1, démo d'observation. Compare toujours au panier acheter-garder. 1er passage : aucune cassure (tous les actifs à 10-16 % du bas de leur canal 55 j).

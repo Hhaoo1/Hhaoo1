@@ -254,4 +254,10 @@ def run(record: bool = True) -> str:
     except Exception as e:                            # noqa: BLE001
         (DIR / "bab_bot").mkdir(parents=True, exist_ok=True)
         (DIR / "bab_bot" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
+    try:                                              # bot de suivi de tendance en SIMULATION (démo d'observation ; aucun ordre, aucune clé)
+        from . import trend_bot
+        trend_bot.run(200.0)
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "trend_bot").mkdir(parents=True, exist_ok=True)
+        (DIR / "trend_bot" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     return text
