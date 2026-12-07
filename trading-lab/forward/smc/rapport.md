@@ -1,6 +1,6 @@
 # Suivi quotidien en argent fictif : stratégie « liquidity sweep » (H1/M15/M5), BTC / ETH / SOL, 200 USDT
 
-Début du suivi : 2026-12-06 19:34 UTC · dernière bougie : 2026-12-07 06:00 UTC · setups terminés enregistrés : 0 (acceptés après limites de risque : 0) · nouveaux aujourd'hui : 0 · nouvelles bougies M5 : -18027
+Début du suivi : 2026-12-06 19:34 UTC · dernière bougie : 2026-12-07 06:45 UTC · setups terminés enregistrés : 0 (acceptés après limites de risque : 0) · nouveaux aujourd'hui : 0 · nouvelles bougies M5 : 25920
 
 **État : trop tôt (2/120 jours, 0/50 trades)**
 

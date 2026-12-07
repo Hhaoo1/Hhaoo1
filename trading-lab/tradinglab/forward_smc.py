@@ -49,7 +49,8 @@ def fetch_recent(coins=sm.COINS) -> dict[str, pd.DataFrame]:
 def record_bars(d: dict[str, pd.DataFrame]) -> int:
     n = 0
     for c, m in d.items():
-        df = m.reset_index(drop=True).assign(t=(m.index.astype("int64") // 10**6))
+        ms = (m.index - pd.Timestamp("1970-01-01")) // pd.Timedelta(milliseconds=1)        # millisecondes quelle que soit la précision de l'index (pandas 3 : ms ou us)
+        df = m.reset_index(drop=True).assign(t=ms.to_numpy())
         n += forward._append_csv(DIR / "bars" / f"{c}_5m.csv.gz", df[["t", "o", "h", "l", "c"]], "t")
     return n
 

@@ -48,3 +48,15 @@ def test_judge_states_and_rule_is_strict():
     bad = 200 * np.cumprod(1 - 0.001 + 0.001 * rng.standard_normal(200))
     assert fs.judge(pd.Series(bad, index=days), trades)[0] == "ABANDONNÉE"
     assert fs.judge(pd.Series(good, index=days), trades.iloc[:10])[0].startswith("trop tôt")   # pas assez de trades : pas de verdict
+
+
+def test_record_bars_timestamps_are_epoch_milliseconds_whatever_the_index_unit(tmp_path, monkeypatch):
+    import pandas as pd
+    from tradinglab import forward_smc as fs, smc_lab as sm
+    monkeypatch.setattr(fs, "DIR", tmp_path)
+    for unit in ("ms", "us", "ns"):
+        idx = pd.date_range("2026-12-07", periods=6, freq="5min").as_unit(unit)
+        d = {c: pd.DataFrame(dict(o=1.0, h=2.0, l=0.5, c=1.5), index=idx) for c in sm.COINS}
+        assert fs.record_bars(d) in (6 * len(sm.COINS), 0)
+        got = pd.read_csv(tmp_path / "bars" / f"{sm.COINS[0]}_5m.csv.gz")
+        assert got.t.iloc[0] == 1796601600000 and len(got) == 6 and got.t.is_unique
