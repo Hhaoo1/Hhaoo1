@@ -260,4 +260,10 @@ def run(record: bool = True) -> str:
     except Exception as e:                            # noqa: BLE001
         (DIR / "trend_bot").mkdir(parents=True, exist_ok=True)
         (DIR / "trend_bot" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
+    try:                                              # bot TURTLE-02 en SIMULATION (règle composée testée ; suivi en direct fictif, aucun ordre)
+        from . import turtle2_bot
+        turtle2_bot.run(200.0)
+    except Exception as e:                            # noqa: BLE001
+        (DIR / "turtle2_bot").mkdir(parents=True, exist_ok=True)
+        (DIR / "turtle2_bot" / "erreur.txt").write_text(f"{datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC : {type(e).__name__}: {e}\n")
     return text

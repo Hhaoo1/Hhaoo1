@@ -1,0 +1,23 @@
+{
+ "allotted": 200.0,
+ "cash": 200.0,
+ "pos": {},
+ "funding_received": 0.0,
+ "fees_paid": 0.0,
+ "last_ts_ms": 1796659027727,
+ "last_rebal": "",
+ "stopped": false,
+ "meta": {},
+ "last_candle": 1796515200000,
+ "bench0": {
+  "BTC": 47736.5,
+  "ETH": 1476.25,
+  "SOL": 61.5605,
+  "BNB": 454.67,
+  "XRP": 0.798905,
+  "DOGE": 0.049714,
+  "AVAX": 5.688,
+  "LINK": 7.56135
+ },
+ "peak": 200.0
+}
