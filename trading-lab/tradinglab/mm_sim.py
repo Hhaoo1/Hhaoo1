@@ -1,141 +1,204 @@
-"""MESURE du market making sur Hyperliquid à partir des enregistrements (carnet + transactions). Aucun ordre n'est passé.
-
-Modèle : on garde en permanence un ordre d'achat au MEILLEUR prix acheteur et un ordre de vente au MEILLEUR prix vendeur (petite taille).
-Notre vue du carnet a un RETARD `latency_ms` (par défaut 300 ms) : le prix de notre ordre est celui du meilleur prix vu `latency_ms` avant la transaction.
-Une transaction d'un agresseur VENDEUR au prix p exécute notre achat à notre prix b si p <= b (si le prix a baissé en traversant notre ordre, on est servi : c'est
-la sélection adverse). Idem pour la vente. On est exécuté au prix de NOTRE ordre.
-Position dans la file d'attente (inconnue, on donne la FOURCHETTE) :
-  devant : toutes les transactions au meilleur prix nous servent (limite haute, irréaliste)
-  milieu : on est servi avec une probabilité min(1, taille de la transaction / taille affichée au meilleur prix)
-  derrière : seulement si la transaction vide tout le niveau (limite basse)
-Résultat de chaque exécution, à l'horizon tau (1, 10, 60 s) : gain = (mid(t+tau) - prix d'achat) pour un achat, (prix de vente - mid(t+tau)) pour une vente,
-en pb du prix, moins les frais maker. Sortie « au mid » = optimiste (on suppose pouvoir se défaire du stock sans frais) ;
-sortie « en traversant l'écart + frais taker » = réaliste pour un stock non couvert.
-"""
+"""MM-01 : simulation de market making sur flux publics Hyperliquid. Règle : signals/carte_mm.md (gelée avant la collecte). AUCUN ordre réel."""
 from __future__ import annotations
 
-from pathlib import Path
+import bisect
+import glob
+import gzip
+import hashlib
+import json
+from dataclasses import dataclass, field
 
 import numpy as np
-import pandas as pd
 
-DIR = Path("forward/mm")
-TAUS = (1, 10, 60)
-MAKER_FEE_BPS = 1.5          # niveau de base supposé (à vérifier sur le compte) ; scénarios dans le rapport
-TAKER_FEE_BPS = 4.5
+from . import signal_lab as sl
 
-
-def load(coin: str, root: Path = DIR):
-    def cat(kind):
-        fs = sorted((root / coin).glob(f"{kind}_*.csv.gz"))
-        return pd.concat(pd.read_csv(f) for f in fs) if fs else pd.DataFrame()
-    b, t = cat("books"), cat("trades")
-    if len(b):
-        b = b.sort_values("t").reset_index(drop=True)
-        b["mid"] = (b.bid_px + b.ask_px) / 2
-    if len(t):
-        t = t.drop_duplicates("tid").sort_values("t").reset_index(drop=True)
-    return b, t
+IDEA_ID = "MM-01"
+NOTIONAL = 20.0
+INV_CAP = 60.0
+MAKER_BPS, TAKER_BPS = 1.5, 4.5
+DELAY_MS = 200
+MARKOUT_MS = 10_000
+BLOCK_MS = 5 * 60_000
+MIN_FILLS = 100
+ALPHA = 0.05
+SPEC = f"MM-01|n{NOTIONAL}|cap{INV_CAP}|maker{MAKER_BPS}|taker{TAKER_BPS}|delay{DELAY_MS}|markout{MARKOUT_MS}|block{BLOCK_MS}"
+SPEC_HASH = hashlib.sha256(SPEC.encode()).hexdigest()[:12]
 
 
-def check_side(b: pd.DataFrame, t: pd.DataFrame) -> dict:
-    """Quel code `side` correspond à un agresseur vendeur ? Les ventes agressives se font au meilleur prix ACHETEUR (ou en dessous)."""
-    m = pd.merge_asof(t, b[["t", "bid_px", "ask_px", "mid"]], on="t", direction="backward")
-    m = m.dropna(subset=["mid"])
-    m["rel"] = (m.px - m.mid) / m.mid * 1e4
-    out = {s: float(g.rel.mean()) for s, g in m.groupby("side")}
-    sell = min(out, key=out.get)                               # le code dont le prix moyen est SOUS le mid
-    return {"vente_agressive": sell, "achat_agressif": [s for s in out if s != sell][0], "prix_moyen_vs_mid_pb": out}
+@dataclass
+class Order:
+    px: float
+    ahead: float                 # quantité devant nous (file)
+    live_at: int
+    left: float                  # quantité restante à exécuter
 
 
-def simulate(b: pd.DataFrame, t: pd.DataFrame, sell_code: str, latency_ms: int = 300, taus=TAUS) -> pd.DataFrame:
-    """Une ligne par (transaction, variante) où l'on est servi : sens, prix, poids, écart encaissé, gains à chaque horizon."""
-    bk = b.set_index("t")
-    t = t.copy()
-    t["is_sell"] = t.side == sell_code
-    seen = pd.merge_asof(t.assign(tq=t.t - latency_ms).sort_values("tq"), b.rename(columns={"t": "tb"}),
-                         left_on="tq", right_on="tb", direction="backward").dropna(subset=["bid_px"])
-    seen["quote"] = np.where(seen.is_sell, seen.bid_px, seen.ask_px)
-    through = np.where(seen.is_sell, seen.px < seen.quote, seen.px > seen.quote)           # le prix a traversé notre ordre
-    at = seen.px == seen.quote
-    lvl = np.where(seen.is_sell, seen.bid_sz, seen.ask_sz)
-    ok = through | at
-    s = seen[ok].copy()
-    s["through"] = through[ok]
-    s["lvl"] = lvl[ok]
-    W = {"devant": pd.Series(1.0, index=s.index),
-         "milieu": pd.Series(np.where(s.through, 1.0, np.minimum(1.0, s.sz / s.lvl.replace(0, np.nan)).astype(float)), index=s.index).fillna(1.0),
-         "derrière": pd.Series(np.where(s.through | (s.sz >= s.lvl), 1.0, 0.0), index=s.index)}
-    s["sens"] = np.where(s.is_sell, 1, -1)                                                   # +1 : on ACHÈTE, -1 : on VEND
-    mid_t = pd.merge_asof(s[["t"]].sort_values("t"), b[["t", "mid"]], on="t", direction="backward").mid.to_numpy()
-    s = s.sort_values("t")
-    s["capture"] = s.sens * (mid_t - s.quote) / s.quote * 1e4                                # écart encaissé à l'instant de la transaction
-    for tau in taus:
-        fut = pd.merge_asof(pd.DataFrame({"t": s.t + tau * 1000}), b[["t", "mid", "bid_px", "ask_px"]], on="t", direction="backward")
-        s[f"m{tau}"] = s.sens.to_numpy() * (fut.mid.to_numpy() - s.quote.to_numpy()) / s.quote.to_numpy() * 1e4
-        half = (fut.ask_px.to_numpy() - fut.bid_px.to_numpy()) / 2 / fut.mid.to_numpy() * 1e4
-        s[f"h{tau}"] = half
-    out = []
-    for name, w in W.items():
-        x = s.copy()
-        x["variante"], x["poids"] = name, w.reindex(s.index).to_numpy()
-        out.append(x[x.poids > 0])
-    return pd.concat(out)
+@dataclass
+class Coin:
+    name: str
+    bid: tuple | None = None     # (px, sz) meilleur achat
+    ask: tuple | None = None
+    ob: Order | None = None      # notre achat
+    oa: Order | None = None      # notre vente
+    inv: float = 0.0             # unités (+ long)
+    cash: float = 0.0
+    fees: float = 0.0
+    fills: list = field(default_factory=list)      # (t, côté +1 achat/-1 vente, px, q, mid)
+    mids: list = field(default_factory=list)       # (t, mid)
+    eq: list = field(default_factory=list)         # (t, équité au milieu)
+
+    def mid(self):
+        return (self.bid[0] + self.ask[0]) / 2 if self.bid and self.ask else None
 
 
-def summarize(f: pd.DataFrame, hours: float, maker_fee: float = MAKER_FEE_BPS, taus=TAUS) -> pd.DataFrame:
-    rows = []
-    for v, g in f.groupby("variante"):
-        w = g.poids
-        n = w.sum()
-        if n == 0:
+def _requote(c: Coin, t: int):
+    """Place / déplace nos deux ordres au meilleur niveau, EN DERNIER dans la file ; coupe le côté qui dépasserait la limite de stock."""
+    if not (c.bid and c.ask):
+        return
+    mid = c.mid()
+    inv_usd = c.inv * mid
+    if inv_usd >= INV_CAP:
+        c.ob = None
+    elif c.ob is None or c.ob.px != c.bid[0]:
+        c.ob = Order(c.bid[0], c.bid[1], t + DELAY_MS, NOTIONAL / c.bid[0])
+    if inv_usd <= -INV_CAP:
+        c.oa = None
+    elif c.oa is None or c.oa.px != c.ask[0]:
+        c.oa = Order(c.ask[0], c.ask[1], t + DELAY_MS, NOTIONAL / c.ask[0])
+
+
+def _fill(c: Coin, t: int, side: int, px: float, q: float):
+    c.inv += side * q
+    c.cash -= side * q * px
+    c.fees += q * px * MAKER_BPS / 1e4
+    c.fills.append((t, side, px, q, c.mid() or px))
+
+
+def on_book(c: Coin, t: int, bids, asks):
+    c.bid, c.ask = tuple(bids[0]), tuple(asks[0])
+    _requote(c, t)
+    c.mids.append((t, c.mid()))
+    c.eq.append((t, c.cash - c.fees + c.inv * c.mid()))
+
+
+def on_trade(c: Coin, t: int, px: float, sz: float, side: str):
+    """side 'A' = preneur vend (frappe les achats) ; 'B' = preneur achète (frappe les ventes)."""
+    o = c.ob if side == "A" else c.oa
+    if o is None or t < o.live_at or o.left <= 0:
+        return
+    through = px < o.px if side == "A" else px > o.px
+    equal = px == o.px
+    if through:
+        q = o.left
+    elif equal:
+        o.ahead -= sz
+        if o.ahead >= 0:
+            return
+        q = min(-o.ahead, o.left)
+        o.ahead = 0.0
+    else:
+        return
+    o.left -= q
+    _fill(c, t, 1 if side == "A" else -1, o.px, q)
+    if o.left <= 1e-12:
+        if side == "A":
+            c.ob = None
+        else:
+            c.oa = None
+        _requote(c, t)
+
+
+def liquidate(c: Coin, t: int):
+    if not c.inv or not (c.bid and c.ask):
+        return
+    px = c.bid[0] if c.inv > 0 else c.ask[0]
+    c.cash += c.inv * px
+    c.fees += abs(c.inv) * px * TAKER_BPS / 1e4
+    c.inv = 0.0
+    c.eq.append((t, c.cash - c.fees))
+
+
+def simulate(events, t0: int, t1: int, coins=("BTC", "ETH", "SOL")) -> dict:
+    """events : liste triée de (t, type, coin, données). Ne traite que [t0, t1)."""
+    cs = {n: Coin(n) for n in coins}
+    for t, kind, name, d in events:
+        if t < t0 or t >= t1 or name not in cs:
             continue
-        wm = lambda c: float((g[c] * w).sum() / n)
-        row = {"variante": v, "exec_par_heure": n / hours, "capture_pb": wm("capture")}
-        for tau in taus:
-            row[f"mid_{tau}s"] = wm(f"m{tau}") - maker_fee                                  # sortie au mid, après frais maker
-            row[f"taker_{tau}s"] = wm(f"m{tau}") - maker_fee - wm(f"h{tau}") - TAKER_FEE_BPS   # sortie en traversant l'écart + frais taker
-        rows.append(row)
-    return pd.DataFrame(rows)
+        if kind == "book":
+            on_book(cs[name], t, d[0], d[1])
+        else:
+            on_trade(cs[name], t, *d)
+    for c in cs.values():
+        liquidate(c, t1 - 1)
+    return cs
 
 
-def report(coins: list[str], root: Path = DIR, latency_ms: int = 300) -> str:
-    L = ["# Market making sur Hyperliquid : MESURE (aucun ordre passé)", "",
-         f"Modèle : ordre au meilleur prix des deux côtés, retard de vue {latency_ms} ms, frais maker supposé {MAKER_FEE_BPS} pb (à vérifier), frais taker {TAKER_FEE_BPS} pb. "
-         "Gains en pb du prix **par exécution**, après frais maker. « mid » = on se défait du stock au prix du milieu (optimiste) ; « taker » = on s'en défait en traversant l'écart et en payant les frais taker.", ""]
-    notes = []
-    for c in coins:
-        b, t = load(c, root)
-        if len(b) < 100 or len(t) < 100:
-            notes.append(f"- {c} : pas assez de données ({len(b)} carnets, {len(t)} transactions)")
+def summarize(cs: dict, t0: int, t1: int, n_boot: int = 2000, seed=17) -> dict:
+    per, adv, cap, nf = {}, [], [], 0
+    for n, c in cs.items():
+        per[n] = c.cash - c.fees
+        nf += len(c.fills)
+        ts = [m[0] for m in c.mids]
+        for t, side, px, q, mid in c.fills:
+            i = bisect.bisect_left(ts, t + MARKOUT_MS)
+            if i < len(ts):
+                adv.append(side * (c.mids[i][1] - px) / px * 1e4)          # >0 : le prix a évolué en notre faveur
+            cap.append(side * (mid - px) / px * 1e4)
+    total = sum(per.values())
+    edges = np.arange(t0, t1 + BLOCK_MS, BLOCK_MS)
+    blocks = np.zeros(len(edges) - 1)
+    for c in cs.values():
+        if not c.eq:
             continue
-        hours = (b.t.max() - b.t.min()) / 3.6e6
-        sd = check_side(b, t)
-        f = simulate(b, t, sd["vente_agressive"], latency_ms)
-        sp = float(((b.ask_px - b.bid_px) / b.mid * 1e4).median())
-        L += [f"## {c} : {hours:.1f} h enregistrées, {len(t):,} transactions, écart médian {sp:.2f} pb "
-              f"(sens vérifié : `{sd['vente_agressive']}` = vente agressive)", ""]
-        if f.empty:
-            L += ["Aucune exécution simulée.", ""]
-            continue
-        s = summarize(f, hours)
-        L += ["| File d'attente | Exéc./heure | Écart encaissé | mid 1 s | mid 10 s | mid 60 s | taker 10 s | taker 60 s |", "|---|---|---|---|---|---|---|---|"]
-        for r in s.itertuples():
-            L.append(f"| {r.variante} | {r.exec_par_heure:.0f} | {r.capture_pb:+.2f} | {r.mid_1s:+.2f} | {r.mid_10s:+.2f} | {r.mid_60s:+.2f} | {r.taker_10s:+.2f} | {r.taker_60s:+.2f} |")
-        L.append("")
-    L += ["## Sensibilité : gain à 10 s (sortie au mid), position « milieu », pb par exécution", "",
-          "| Crypto | latence 0 ms, frais 1,5 | latence 100 ms, frais 1,5 | latence 300 ms, frais 1,5 | latence 300 ms, frais 0 | latence 300 ms, rebate 0,3 |", "|---|---|---|---|---|---|"]
-    for c in coins:
-        b, t = load(c, root)
-        if len(b) < 100 or len(t) < 100:
-            continue
-        hours, sell = (b.t.max() - b.t.min()) / 3.6e6, check_side(b, t)["vente_agressive"]
-        cells = []
-        for lat, fee in ((0, 1.5), (100, 1.5), (300, 1.5), (300, 0.0), (300, -0.3)):
-            sm = summarize(simulate(b, t, sell, lat), hours, fee).set_index("variante").mid_10s
-            cells.append(f"{sm.get('milieu', float('nan')):+.2f}")
-        L.append(f"| {c} | " + " | ".join(cells) + " |")
-    L.append("")
-    L += notes + ["", "Lecture : une valeur positive dans « mid » avec « milieu » ou « derrière » serait un signe encourageant ; « taker » dit ce qui reste si on ne peut pas se défaire du stock gratuitement. "
-                  "Ceci n'est pas un conseil financier."]
-    return "\n".join(L)
+        ts = np.array([e[0] for e in c.eq]); v = np.array([e[1] for e in c.eq])
+        at = np.array([v[max(np.searchsorted(ts, e, side="right") - 1, 0)] if e >= ts[0] else 0.0 for e in edges])
+        blocks += np.diff(at)
+    rng = np.random.default_rng(seed)
+    boot = np.array([rng.choice(blocks, len(blocks)).mean() for _ in range(n_boot)]) if len(blocks) else np.array([0.0])
+    p = float((boot <= 0).mean())
+    return dict(net=total, per_coin=per, n_fills=nf, net_per_fill=total / nf if nf else 0.0, markout_bp=float(np.mean(adv)) if adv else 0.0,
+                capture_bp=float(np.mean(cap)) if cap else 0.0, p=p, n_blocks=len(blocks))
+
+
+def decide(s: dict) -> str:
+    if s["n_fills"] < MIN_FILLS:
+        return "NON CONCLUANT"
+    ok = s["net"] > 0 and s["net_per_fill"] > 0 and sum(v > 0 for v in s["per_coin"].values()) >= 2 and s["p"] <= ALPHA
+    return "PASSE" if ok else "REFUSÉE"
+
+
+def load(pattern="forward/mm/flux_*.jsonl.gz"):
+    ev = []
+    for path in sorted(glob.glob(pattern)):
+        with gzip.open(path, "rt") as f:
+            try:
+                for line in f:
+                    m = json.loads(line)
+                    if m["k"] == "trades":
+                        ev += [(int(r[1]), "trade", r[0], (r[2], r[3], r[4])) for r in m["d"]]
+                    elif m["k"] == "l2Book":
+                        r = m["d"][0]
+                        if r[2] and r[3]:
+                            ev.append((int(r[1]), "book", r[0], (r[2], r[3])))
+            except EOFError:
+                pass                                    # fichier tronqué : on garde ce qui a été lu
+    ev.sort(key=lambda e: e[0])
+    return ev
+
+
+def stage(events, which: str, record: bool = True) -> dict:
+    led = sl.read_ledger()
+    if len(led) and ((led.idea_id == IDEA_ID) & (led.stage == which)).any():
+        raise RuntimeError(f"{IDEA_ID} / {which} : déjà exécuté (registre).")
+    ts = [e[0] for e in events]
+    a, b = ts[0], ts[-1] + 1
+    mid_t = a + (b - a) // 2
+    t0, t1 = (a, mid_t) if which == "conception" else (mid_t, b)
+    cs = simulate(events, t0, t1)
+    s = summarize(cs, t0, t1)
+    s["verdict"] = decide(s)
+    s.update(stage=which, minutes=(t1 - t0) / 60000)
+    if record:
+        sl._append(dict(idea_id=IDEA_ID, stage=which, period=f"{t0}..{t1}", n_obs=s["n_fills"], sharpe=0.0, net_return=s["net"] / (3 * NOTIONAL),
+                        max_dd=0.0, t_stat=0.0, p_value=s["p"], alpha=ALPHA, verdict=s["verdict"], spec_hash=SPEC_HASH))
+    return s
