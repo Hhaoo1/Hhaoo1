@@ -263,3 +263,8 @@
 ## Carte CARRYWIDE-01 (portage élargi), 2026-12-07
 - `signals/carte_carrywide.md` écrite, NON testée. Deux constats avant tout test : (1) volume 24 h du comptant Hyperliquid quasi nul (UBTC 97 $, UETH 0 $, USOL 888 $, UAVAX 0 $) : le portage sur UNE plateforme n'est pas élargissable, et même BTC/ETH y reposent sur des cotes de teneurs de marché ; correction à mes affirmations précédentes sur l'écart du comptant UBTC (profondeur affichée mesurée, mais presque aucun échange réel). (2) « 10 actifs toujours en position » a déjà été mesuré, moins bon que BTC+ETH (+2,9 % contre +5,0 % sur la partie jamais vue) : données consommées, donc seul un suivi futur est propre.
 - Règle déclarée : 6 plus liquides sur Binance comptant (30 j) avec perpétuel Hyperliquid, poids égaux, réévaluation mensuelle, deux plateformes, 120 jours, comparée au portage simple.
+
+## ETFTREND-01 (tendance mensuelle, 5 ETF), 2026-12-07
+- Carte gelée et moteur testé avant le premier passage (commit 4bd34bf). Un seul passage par étape, inscrit au registre (essais 27 et 28).
+- Conception 2005-10 → 2009-12 (inclut 2008) : Sharpe 1,20 contre 0,58 pour garder les 5 actifs, pire baisse −17 % contre −37 %, p = 0,004 → PASSE. Examen final 2010 → 2026 : Sharpe 0,87 contre 0,95, rendement +143 % contre +299 %, pire baisse −12 % contre −23 %, p = 0,40 (indiscernable du hasard) → REFUSÉE.
+- Lecture : la règle réduit la pire baisse (environ de moitié) mais ne bat pas le B&H en rendement ni en Sharpe, et son timing n'est pas distinguable du hasard hors de la crise de 2008. C'est un réducteur de risque, pas une source de profit supplémentaire. L'examen final n'était pas vierge (chasse ETF antérieure). Règle non modifiée ; rapport_etftrend_2026-12-07.md.
