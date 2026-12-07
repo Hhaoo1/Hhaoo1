@@ -172,11 +172,18 @@ def tick(mk: Market, st: State, decision, directory: Path = DIR):
 
 # ---------------------------------------------------------------- données publiques (lecture seule)
 
-def _post(body):
+def _post(body, url=INFO):
+    import urllib.error
     import urllib.request
-    req = urllib.request.Request(INFO, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read())
+    for k in range(6):                                        # 429 (trop de requêtes) : on attend et on réessaie
+        try:
+            req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or k == 5:
+                raise
+            time.sleep(2 ** (k + 1))
 
 
 def fetch_market(coins, since_ms: int, held=()) -> Market:
