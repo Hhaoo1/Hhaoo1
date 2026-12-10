@@ -292,3 +292,4 @@
 - M15-A/B/C/D (15 minutes, 20 cryptos, conception 2021-06→2023-12) : toutes refusées (essais 35 à 38). B a un gain avant frais (+31 pb/jour) mais ~7× inférieur aux frais taker.
 - M15V-01 (TimesFM prévoit la volatilité) : refusée (essai 39) ; meilleur que EWMA en moyenne (QLIKE 0,317 vs 0,350) mais p = 0,29 ; 80 semaines seulement à cause de 3 jours manquants (non corrigé : règle gelée).
 - TimesFM 2.5 installé dans le conteneur (pip, hôtes Hugging Face autorisés dans l'environnement). Rapport : rapport_m15_2026-12-10.md.
+- M15T-01 (TimesFM direction + risque, hebdomadaire, 20 cryptos) : refusée (essai 40) : Sharpe −0,30, p 0,63 ; pas d'examen final.
