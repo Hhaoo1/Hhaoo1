@@ -287,3 +287,8 @@
 - 2026-12-07 TURTLE-02 (règle composée : filtre SMA200, arrêt suivi 3 ATR, frein de baisse, plafond 3/côté) : conception vierge 2015-2018 PASSE (Sharpe 1,88, DD -6 %, p=0,005) et final 2024-2026 PASSE (Sharpe 0,93, DD -9 %, p=0,015). Gagne dans les mois haussiers et baissiers. Essais 32-33. Limites : ajouts choisis après l'échec de TURTLE-01, coûts 2015-2017 sous-estimés, final non vierge. Suite : suivi en direct fictif.
 - 2026-12-07 MM-01 (market making simulé, flux HL 60 min) : conception REFUSÉE (net -23,78 $, 2114 exécutions, sélection adverse -3,3 pb vs capture +0,3 pb). Limite : carnet peu fréquent (cotations périmées) -> surestime la sélection adverse. Final non lancé. Essai n°34. Idée de suite : MM-02 avec flux bbo continu.
 - 2026-12-07 turtle2_bot : TURTLE-02 branché en simulation (200 $ fictifs, 8 perpétuels HL, forward/turtle2_bot/, commande run_lab.py turtle2bot, erreurs -> erreur.txt) à côté de trend_bot (règle simple, pour comparer). Suivi 120 jours minimum avant toute idée d'argent réel. 1er passage : aucune cassure fraîche, 0 position.
+
+## 2026-12-10 · lot M15 + TimesFM
+- M15-A/B/C/D (15 minutes, 20 cryptos, conception 2021-06→2023-12) : toutes refusées (essais 35 à 38). B a un gain avant frais (+31 pb/jour) mais ~7× inférieur aux frais taker.
+- M15V-01 (TimesFM prévoit la volatilité) : refusée (essai 39) ; meilleur que EWMA en moyenne (QLIKE 0,317 vs 0,350) mais p = 0,29 ; 80 semaines seulement à cause de 3 jours manquants (non corrigé : règle gelée).
+- TimesFM 2.5 installé dans le conteneur (pip, hôtes Hugging Face autorisés dans l'environnement). Rapport : rapport_m15_2026-12-10.md.
