@@ -293,3 +293,7 @@
 - M15V-01 (TimesFM prévoit la volatilité) : refusée (essai 39) ; meilleur que EWMA en moyenne (QLIKE 0,317 vs 0,350) mais p = 0,29 ; 80 semaines seulement à cause de 3 jours manquants (non corrigé : règle gelée).
 - TimesFM 2.5 installé dans le conteneur (pip, hôtes Hugging Face autorisés dans l'environnement). Rapport : rapport_m15_2026-12-10.md.
 - M15T-01 (TimesFM direction + risque, hebdomadaire, 20 cryptos) : refusée (essai 40) : Sharpe −0,30, p 0,63 ; pas d'examen final.
+
+## 2026-12-10 · PORTEFEUILLE-01 (combinaison)
+- Combinaison à 1/3 de TURTLE-02, BAB-01, portage BTC+ETH (descriptif, pas un examen) : 2023-05→2026-12, +13,1 %/an, Sharpe 1,49, pire baisse −6,4 % ; corrélations ≈ 0. La règle 1/vol (82 % au portage) abandonnée. BAB-01 −29 % en 2026, fragile (biais de survie).
+- Suivi : `python3 run_lab.py portefeuille` (somme des journaux des 3 bots). Consignes : PORTEFEUILLE01_CONSIGNES.md.
