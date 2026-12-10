@@ -23,11 +23,11 @@ def _get(params, tries=6):
 
 def fetch(coin: str, end_ms: int, cache: str = CACHE) -> pd.DataFrame:
     os.makedirs(cache, exist_ok=True)
-    path = f"{cache}/{coin}.parquet"
+    path = f"{cache}/{coin}.pkl"
     start = int(pd.Timestamp(START, tz="UTC").timestamp() * 1000)
     old = None
     if os.path.exists(path):
-        old = pd.read_parquet(path)
+        old = pd.read_pickle(path)
         start = int(old.index[-1].timestamp() * 1000) + STEP
     rows = []
     while start < end_ms - STEP:
@@ -46,7 +46,7 @@ def fetch(coin: str, end_ms: int, cache: str = CACHE) -> pd.DataFrame:
     if old is not None:
         df = pd.concat([old, df]) if len(df) else old
     df = df[~df.index.duplicated()].sort_index()
-    df.to_parquet(path)
+    df.to_pickle(path)
     return df
 
 

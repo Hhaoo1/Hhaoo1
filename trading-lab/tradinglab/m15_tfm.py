@@ -1,11 +1,11 @@
 """Scores de l'idée M15-D : prévision TimesFM à +96 bougies pour chaque crypto, toutes les 96 bougies.
-Calcul reprenable : les résultats sont écrits par morceaux dans .cache_m15/tfm_scores.parquet."""
+Calcul reprenable : les résultats sont écrits par morceaux dans .cache_m15/tfm_scores.pkl."""
 from __future__ import annotations
 import sys, time
 import numpy as np, pandas as pd, torch, timesfm
 from tradinglab import m15_lab as L
 
-OUT = ".cache_m15/tfm_scores.parquet"
+OUT = ".cache_m15/tfm_scores.pkl"
 CTX, H, K = 512, 96, 96
 
 
@@ -21,7 +21,7 @@ def main(period_end: str = "2023-12-31"):
     Cf = C.ffill(limit=8)
     age = C.notna().cumsum().values
     try:
-        done = pd.read_parquet(OUT)
+        done = pd.read_pickle(OUT)
     except Exception:
         done = pd.DataFrame(columns=C.columns, dtype=float)
     todo = [p for p in pos if C.index[p] not in done.index]
@@ -43,7 +43,7 @@ def main(period_end: str = "2023-12-31"):
                 res[ti, j] = f[H - 1] / last - 1
         part = pd.DataFrame(res, index=[C.index[p] for p in chunk], columns=C.columns)
         done = pd.concat([done, part]).sort_index()
-        done.to_parquet(OUT)
+        done.to_pickle(OUT)
         print(f"{i + len(chunk)}/{len(todo)} · {time.time() - t0:.0f}s", flush=True)
 
 
