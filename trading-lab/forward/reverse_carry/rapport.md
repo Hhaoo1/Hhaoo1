@@ -1,11 +1,11 @@
 # Suivi quotidien en argent fictif : PORTAGE INVERSÉ (perpétuel acheté + comptant vendu à découvert), 29 cryptos
 
-Début du suivi : 2026-12-05 · dernier jour de données : 2026-12-09 · décisions enregistrées : 5 (dont 0 tardives, non comptées) · règle : financement 7 j sous -50%/an · emprunt SUPPOSÉ 30%/an
+Début du suivi : 2026-12-05 · dernier jour de données : 2026-12-10 · décisions enregistrées : 6 (dont 0 tardives, non comptées) · règle : financement 7 j sous -50%/an · emprunt SUPPOSÉ 30%/an
 
-**État : trop tôt (4/120 jours)**
+**État : trop tôt (5/120 jours)**
 
-- Jours à l'heure : 4 · dont en position : 4 · rendement fictif +2.47% · Sharpe 30.52 · pire baisse 0.00% · t = +3.20
-- Même suivi avec emprunt 60%/an : +2.36% · 100%/an : +2.21% · sans la meilleure crypto (MEME) : +0.35%
+- Jours à l'heure : 5 · dont en position : 5 · rendement fictif +3.12% · Sharpe 35.37 · pire baisse 0.00% · t = +4.14
+- Même suivi avec emprunt 60%/an : +2.94% · 100%/an : +2.70% · sans la meilleure crypto (MEME) : +0.76%
 - Positions décidées pour demain : MEME (33%), FET (33%), APE (33%)
 
 ## Les 7 derniers jours
@@ -16,6 +16,7 @@ Début du suivi : 2026-12-05 · dernier jour de données : 2026-12-09 · décisi
 | 2026-12-07 | +0.83% |
 | 2026-12-08 | +0.04% |
 | 2026-12-09 | +0.77% |
+| 2026-12-10 | +0.63% |
 
 ## Règle de jugement (fixée avant les résultats)
 

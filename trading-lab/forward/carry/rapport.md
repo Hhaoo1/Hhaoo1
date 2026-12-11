@@ -1,16 +1,16 @@
 # Suivi PORTAGE SIMPLE BTC+ETH (argent fictif)
 
-Début : 2026-12-05 · jours suivis : 4 · comptant Binance acheté + perpétuel Hyperliquid vendu, 50 % BTC / 50 % ETH, toujours en position · aucun ordre réel.
+Début : 2026-12-05 · jours suivis : 5 · comptant Binance acheté + perpétuel Hyperliquid vendu, 50 % BTC / 50 % ETH, toujours en position · aucun ordre réel.
 
 | Marge sur le perpétuel | Rendement net cumulé | Annualisé | Sharpe | Pire baisse | t |
 |---|---|---|---|---|---|
-| 25% (capital engagé = 1.25) | -0.05% | -4.3% | -4.98 | -0.01% | -0.52 |
-| 100% (capital engagé = 2.00) | -0.03% | -2.7% | -4.98 | -0.00% | -0.52 |
+| 25% (capital engagé = 1.25) | -0.02% | -1.6% | -1.99 | -0.01% | -0.23 |
+| 100% (capital engagé = 2.00) | -0.01% | -1.0% | -1.99 | -0.00% | -0.23 |
 
-Détail sur le notionnel (cumul) : financement reçu +0.070% · écart comptant-perpétuel (base) +0.042% · frais -0.160% · usure -0.011%.
-Financement des 30 derniers jours, annualisé : +6.4% · jours à financement négatif : 0 sur 4.
+Détail sur le notionnel (cumul) : financement reçu +0.079% · écart comptant-perpétuel (base) +0.067% · frais -0.160% · usure -0.014%.
+Financement des 30 derniers jours, annualisé : +5.8% · jours à financement négatif : 0 sur 5.
 
-**Trop tôt pour juger** : 4 jours sur 120 minimum.
+**Trop tôt pour juger** : 5 jours sur 120 minimum.
 
 ## Règle de jugement (fixée avant les résultats)
 
