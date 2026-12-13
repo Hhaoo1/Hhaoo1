@@ -1,18 +1,18 @@
 # Suivi BAB-01 sur l'univers large (argent fictif)
 
-Dernier prix : 2026-12-11 · jours suivis : 6 · rééquilibrages : 1 · cryptos stockées : 201 · règle gelée (BABWIDE-01), aucun ordre réel.
+Dernier prix : 2026-12-12 · jours suivis : 7 · rééquilibrages : 2 · cryptos stockées : 215 · règle gelée (BABWIDE-01), aucun ordre réel.
 
 | Frais | Emprunt jambe courte | Sharpe | Rendement net | Pire baisse | t |
 |---|---|---|---|---|---|
-| 10 pb | 0%/an | -0.93 | -0.3% | -1% | -0.12 |
-| 30 pb | 0%/an | -1.58 | -0.5% | -1% | -0.20 |
-| 10 pb | 30%/an | -1.37 | -0.4% | -1% | -0.18 |
-| 10 pb | 60%/an | -1.82 | -0.6% | -1% | -0.23 |
+| 10 pb | 0%/an | -2.65 | -0.9% | -1% | -0.37 |
+| 30 pb | 0%/an | -3.23 | -1.1% | -1% | -0.45 |
+| 10 pb | 30%/an | -3.12 | -1.0% | -1% | -0.43 |
+| 10 pb | 60%/an | -3.60 | -1.2% | -1% | -0.50 |
 
-Comparaison avec BAB-01 sur 30 cryptos (mêmes 6 jours, sans emprunt, 10 pb) : univers large -0.3% · 30 cryptos -0.8%.
+Comparaison avec BAB-01 sur 30 cryptos (mêmes 7 jours, sans emprunt, 10 pb) : univers large -0.9% · 30 cryptos -2.0%.
 
-**Trop tôt pour juger** : 6 jours sur 120 minimum.
+**Trop tôt pour juger** : 7 jours sur 120 minimum.
 
-Dernière décision (2026-12-05) : ALGO +6.1%, JST +6.1%, INIT +6.1%, HBAR +6.1%, PROM +6.1%, MUB +6.1%, MMT +6.1%, KAVA +6.1%, STRK +6.1%, ZEC +6.1%, TRUMP +6.1%, TRX +6.1%, FIL -2.2%, APT -2.2%, ETHFI -2.2%, FET -2.2%, PUMP -2.2%, PENGU -2.2%, MARSCOIN -2.2%, TIA -2.2%, TAO -2.2%, UNI -2.2%, XPL -2.2%, ZRO -2.2%
+Dernière décision (2026-12-12) : ALGO +6.7%, CKB +6.7%, FF +6.7%, HBAR +6.7%, MUB +6.7%, TRX +6.7%, TRUMP +6.7%, STRK +6.7%, PORTAL +6.7%, SOPH +6.7%, SHELL +6.7%, ZEC +6.7%, MARSCOIN -1.7%, INJ -1.7%, APT -1.7%, PUMP -1.7%, WLD -1.7%, UNI -1.7%, TAO -1.7%, TIA -1.7%, 牛来 -1.7%, ZRO -1.7%, XPL -1.7%, EDEN -1.7%
 
 Ceci n'est pas un conseil financier.
