@@ -1,20 +1,20 @@
 # Suivi quotidien en argent fictif : stratégie « liquidity sweep » (H1/M15/M5), BTC / ETH / SOL, 200 USDT
 
-Début du suivi : 2026-12-06 19:34 UTC · dernière bougie : 2026-12-17 01:15 UTC · setups terminés enregistrés : 6 (acceptés après limites de risque : 6) · nouveaux aujourd'hui : 0 · nouvelles bougies M5 : 864
+Début du suivi : 2026-12-06 19:34 UTC · dernière bougie : 2026-12-18 01:15 UTC · setups terminés enregistrés : 11 (acceptés après limites de risque : 10) · nouveaux aujourd'hui : 5 · nouvelles bougies M5 : 864
 
-**État : trop tôt (12/120 jours, 6/50 trades)**
+**État : trop tôt (13/120 jours, 10/50 trades)**
 
-- 12 jours · 6 trades · capital 199.25 USDT (-0.4%) · Sharpe -1.21 · pire baisse -1.3% · gagnants 50% · R moyen net -0.12 · t = -0.22
+- 13 jours · 10 trades · capital 197.35 USDT (-1.3%) · Sharpe -3.69 · pire baisse -2.3% · gagnants 50% · R moyen net -0.26 · t = -0.70
 
 ## Les 5 derniers trades
 
 | Crypto | Sens | Entrée | Stop | Issue | Gain USDT |
 |---|---|---|---|---|---|
-| SOLUSDT | ACHAT | 59.63 | 59.36 | stop | -1.22 |
-| SOLUSDT | ACHAT | 58.94 | 58.63 | tp1+temps | +2.39 |
-| ETHUSDT | VENTE | 1446.65 | 1452.75 | tp1+BE | +0.34 |
-| ETHUSDT | VENTE | 1471.46 | 1474.73 | stop | -1.46 |
 | SOLUSDT | ACHAT | 56.96 | 56.70 | stop | -1.22 |
+| SOLUSDT | VENTE | 54.63 | 54.91 | stop | -1.19 |
+| ETHUSDT | VENTE | 1407.66 | 1410.64 | tp1+BE | +0.17 |
+| ETHUSDT | VENTE | 1442.62 | 1447.57 | tp1+BE | +0.29 |
+| ETHUSDT | VENTE | 1442.62 | 1450.96 | stop | -1.16 |
 
 ## Règle de jugement (fixée avant les résultats)
 
