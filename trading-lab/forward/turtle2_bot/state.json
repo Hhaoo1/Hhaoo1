@@ -4,11 +4,11 @@
  "pos": {},
  "funding_received": 0.0,
  "fees_paid": 0.0,
- "last_ts_ms": 1798162010947,
+ "last_ts_ms": 1798248380341,
  "last_rebal": "",
  "stopped": false,
  "meta": {},
- "last_candle": 1798070400000,
+ "last_candle": 1798156800000,
  "bench0": {
   "BTC": 47736.5,
   "ETH": 1476.25,
