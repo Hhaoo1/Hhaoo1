@@ -303,3 +303,6 @@ Ajout de tradinglab/controleur.py, run_controleur.py, controleur/. Observe et si
 
 ## 2026-12-27 : auditeur backtest contre simulation
 Ajout de tradinglab/auditeur.py et controleur/backtest_ref.json (figé, antérieur au suivi). Section ajoutée au rapport du contrôleur. Lecture seule.
+
+## 2026-12-27 : REGIME-01 (bot par régime)
+Carte gelée puis conception : REFUSÉE (Sharpe 0,04, net -12 %, p 0,72 ; momentum seul 1,50, 50/50 0,81). Pas d examen final. Détails : rapport_regime_2026-12-27.md.
