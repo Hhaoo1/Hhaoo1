@@ -312,3 +312,6 @@ Carte gelée puis conception : REFUSÉE (Sharpe 0,04, p 0,30, 1479 trades, net m
 
 ## 2026-12-27 : VOLSHOCK-02 (levier extrêmes + bande sur VOLSHOCK-01)
 Carte gelée puis conception : REFUSÉE (Sharpe 0,54 mais pire baisse -68 % et p 0,112). Rotation 0,127 -> 0,083 ; gain par unité 13,5 -> 120 pb. Pas d examen final. Rapport : rapport_volshock2_2026-12-27.md.
+
+## 2026-12-27 : VOLSHOCK-03 (6+6 cryptos, bande 40 %)
+Conception : REFUSÉE (Sharpe 0,10, net -11 %, pire baisse -59,5 %, p 0,307). Sharpe brut 0,16 = celui de VOLSHOCK-01 : le gain de VOLSHOCK-02 venait de la concentration. Famille VOLSHOCK close. Rapport : rapport_volshock3_2026-12-27.md.
