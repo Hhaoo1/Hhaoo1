@@ -330,3 +330,6 @@ Conception : ETH Sharpe 1,06 contre 1,09, p 0,23, REFUSÉE ; SOL Sharpe 0,92 con
 
 ## 2026-12-27 : rendement des stablecoins (descriptif)
 3 à 5 %/an (Aave 3,1-3,6, sUSDS 3,8, sUSDe 4,8, Maple 4,9) contre bon du Trésor 13 sem. 3,77 % (12 mois). Pas de supériorité au sans-risque. yields.llama.fi ajouté à l environnement. Rapport : rapport_rendement_stable_2026-12-27.md.
+
+## 2026-12-27 : YIELDROT-01 (rotation de prêt de stablecoins)
+PASSE conception (12,45% contre 6,92% moyenne, p 0,002) ET final (4,97% contre 3,14% moyenne et 3,82% bon du Trésor, p 0,002), 11 pools survivants, frais supposés 0,10%. Limites : survivants, risque non mesuré. Rapport : rapport_yieldrot_2026-12-27.md.
