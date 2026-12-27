@@ -321,3 +321,6 @@ Conception : LEAD-01 REFUSÉE (gain brut -1,3 pb par transaction), DBETA-01 REFU
 
 ## 2026-12-27 : FXV-01 (écart de financement Hyperliquid contre OKX)
 Carte gelée puis faisabilité 96 jours : +1,54 % net (≈6 %/an), Sharpe 0,87, baisse -3,3 % ; frais x2 +0,41 %, retard 1 j -0,81 % ; persistance corr 0,47. Aucun verdict de validation. Suivi futur forward/fxv à partir du 2026-12-28 (run_fxv.py). Rapport : rapport_fxv_2026-12-27.md.
+
+## 2026-12-27 : STABLE-01 (offre de stablecoins -> exposition BTC)
+Conception 2019-2023 : REFUSÉE (Sharpe 1,25 contre 1,06 acheter-garder, +0,19 < 0,2 ; baisse 0,86 x ; p 0,13). Pas d examen final. Rapport : rapport_stable_2026-12-27.md. DefiLlama (stablecoins.llama.fi) ajouté à l environnement.
