@@ -324,3 +324,6 @@ Carte gelée puis faisabilité 96 jours : +1,54 % net (≈6 %/an), Sharpe 0,87, 
 
 ## 2026-12-27 : STABLE-01 (offre de stablecoins -> exposition BTC)
 Conception 2019-2023 : REFUSÉE (Sharpe 1,25 contre 1,06 acheter-garder, +0,19 < 0,2 ; baisse 0,86 x ; p 0,13). Pas d examen final. Rapport : rapport_stable_2026-12-27.md. DefiLlama (stablecoins.llama.fi) ajouté à l environnement.
+
+## 2026-12-27 : STABLE-02 (ETH) et STABLE-03 (SOL), offre de stablecoins de la chaîne
+Conception : ETH Sharpe 1,06 contre 1,09, p 0,23, REFUSÉE ; SOL Sharpe 0,92 contre 0,26, p 0,095 (alpha 0,025), REFUSÉE. Pas d examen final. Rapport : rapport_stable2_2026-12-27.md.
