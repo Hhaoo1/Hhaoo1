@@ -315,3 +315,6 @@ Carte gelée puis conception : REFUSÉE (Sharpe 0,54 mais pire baisse -68 % et p
 
 ## 2026-12-27 : VOLSHOCK-03 (6+6 cryptos, bande 40 %)
 Conception : REFUSÉE (Sharpe 0,10, net -11 %, pire baisse -59,5 %, p 0,307). Sharpe brut 0,16 = celui de VOLSHOCK-01 : le gain de VOLSHOCK-02 venait de la concentration. Famille VOLSHOCK close. Rapport : rapport_volshock3_2026-12-27.md.
+
+## 2026-12-27 : lot GAINBRUT (LEAD-01, DBETA-01)
+Conception : LEAD-01 REFUSÉE (gain brut -1,3 pb par transaction), DBETA-01 REFUSÉE (Sharpe brut 0,12). Aucun gain avant frais trouvé. Pas d examen final. Rapport : rapport_gainbrut_2026-12-27.md.
