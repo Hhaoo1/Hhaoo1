@@ -306,3 +306,6 @@ Ajout de tradinglab/auditeur.py et controleur/backtest_ref.json (figé, antérie
 
 ## 2026-12-27 : REGIME-01 (bot par régime)
 Carte gelée puis conception : REFUSÉE (Sharpe 0,04, net -12 %, p 0,72 ; momentum seul 1,50, 50/50 0,81). Pas d examen final. Détails : rapport_regime_2026-12-27.md.
+
+## 2026-12-27 : CANDLE-01 (bougies de retournement avec confirmation)
+Carte gelée puis conception : REFUSÉE (Sharpe 0,04, p 0,30, 1479 trades, net moyen +0,12 % par trade, achats nuls, ventes +0,33 %). Exposition brute moyenne 1,9x non plafonnée (limite du moteur, non corrigée). Pas d examen final. Rapport : rapport_bougies_2026-12-27.md.
