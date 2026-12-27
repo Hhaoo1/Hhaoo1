@@ -132,7 +132,7 @@ def run() -> str:
     sect["Contexte de marché (lecture seule, non utilisé pour décider)"] = wres
     alerts = sum(1 for s in sect.values() for lvl, _ in s if lvl == "ALERTE")
     warns = sum(1 for s in sect.values() for lvl, _ in s if lvl == "ATTENTION")
-    L = [f"# Rapport du contrôleur : {today}", "",
+    L = [f"# Rapport du contrôleur : {datetime.now(timezone.utc):%Y-%m-%d %H:%M:%S} UTC", "",
          f"**Alertes : {alerts} · attentions : {warns}.** Le contrôleur observe seulement : aucune règle, aucun ordre, aucune position n'a été modifié.", ""]
     for t, items in sect.items():
         L += [f"## {t}"] + [f"- **{lvl}** : {m}" for lvl, m in items] + [""]
@@ -142,8 +142,9 @@ def run() -> str:
         L += [""]
     L += ["## Rappel", "Aucun verdict avant 2027-04-04/05 (signals/REGLE_DECISION.md). Le contrôleur ne peut que SIGNALER ou SUGGÉRER de réduire ; toute nouvelle règle passe par une fiche gelée et le test à deux étapes. Ceci n'est pas un conseil financier."]
     txt = "\n".join(L)
-    rp = OUT / "rapports" / f"{today}.md"
-    if not rp.exists():                                   # ajout seulement
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H%M%S")   # un rapport par lancement
+    rp = OUT / "rapports" / f"{stamp}.md"
+    if not rp.exists():                                   # ajout seulement, jamais d'écrasement
         rp.write_text(txt)
     jf = OUT / "journal.csv"
     seen = set(pd.read_csv(jf)["date"].astype(str)) if jf.exists() else set()

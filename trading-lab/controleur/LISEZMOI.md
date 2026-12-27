@@ -1,6 +1,6 @@
 # Contrôleur (lecture seule)
 
-Lancer : `python3 run_controleur.py` → écrit `controleur/rapports/AAAA-MM-JJ.md` et ajoute une ligne à `controleur/journal.csv`.
+Lancer : `python3 run_controleur.py` → écrit un rapport par lancement `controleur/rapports/AAAA-MM-JJ_HHMMSS.md` (UTC, jamais écrasé) et ajoute une ligne par jour à `controleur/journal.csv`.
 
 **Ce qu'il fait** : vérifie que les fichiers de règles n'ont pas changé (empreintes dans `baseline.json` + `signals/REGLE_DECISION.sha256`), cherche `STOP`/`erreur.txt`, compare les bots à leurs limites (−25 % brique, −15 % total, de `PORTEFEUILLE01_CONSIGNES.md`), contrôle la fraîcheur des suivis, lit le prix de BTC (un seul site public, nombres seulement).
 
