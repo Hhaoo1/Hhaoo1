@@ -13,7 +13,7 @@ FWD, OUT = ROOT / "forward", ROOT / "controleur"
 START_CAPITAL = 200.0
 BRICK_STOP, TOTAL_STOP = -0.25, -0.15          # règles de PORTEFEUILLE01_CONSIGNES.md
 STALE_H = 36                                    # journal considéré périmé au-delà
-PROTECTED = ["signals/REGLE_DECISION.md", "signals/carte_bab2.md", "tradinglab/carry_bot.py",
+PROTECTED = ["signals/REGLE_DECISION.md", "controleur/backtest_ref.json", "tradinglab/auditeur.py", "signals/carte_bab2.md", "tradinglab/carry_bot.py",
              "tradinglab/bab_bot.py", "tradinglab/smc_lab.py"] + \
             [str(p.relative_to(ROOT)) for p in sorted((ROOT / "tradinglab").glob("forward*.py"))]
 
@@ -128,6 +128,8 @@ def run() -> str:
     states, bres = check_bots()
     sect["Bots en simulation"] = bres
     sect["Fraîcheur des suivis"] = check_freshness(today)
+    from .auditeur import audit
+    sect["Auditeur : backtest contre simulation"] = audit()
     ctx, wres = web_context()
     sect["Contexte de marché (lecture seule, non utilisé pour décider)"] = wres
     alerts = sum(1 for s in sect.values() for lvl, _ in s if lvl == "ALERTE")

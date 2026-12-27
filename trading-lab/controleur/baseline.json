@@ -12,6 +12,8 @@
   "tradinglab/forward_babwide.py": "01123891a704748a83b47b6747f6e86c33ecb96430122c40ce29ede4e44799cc",
   "tradinglab/forward_carry.py": "758ed1477c007d341bfc3c577982c723f13a963baf2a94a6db0c7f4688bd4e67",
   "tradinglab/forward_rc.py": "e607c857565e8667277bd8af40988aa5ab599175172d0be8fa407ab7715f576c",
-  "tradinglab/forward_smc.py": "f72c04abd5ac71d2e823d740076360743576db34f8b4f4e9f15c44c7cac8abe4"
+  "tradinglab/forward_smc.py": "f72c04abd5ac71d2e823d740076360743576db34f8b4f4e9f15c44c7cac8abe4",
+  "controleur/backtest_ref.json": "2e699d57e63b9ad5ab6a35ad482332daf05d9673afed04fe832b18ccb8682a4a",
+  "tradinglab/auditeur.py": "b700c14ee209d42a6be2d632accbd5e578ac44c5c3b8771409e6ff2530a92d5c"
  }
 }

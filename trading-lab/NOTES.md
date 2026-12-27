@@ -300,3 +300,6 @@
 
 ## 2026-12-27 : contrôleur en lecture seule
 Ajout de tradinglab/controleur.py, run_controleur.py, controleur/. Observe et signale (intégrité des règles, STOP/erreurs, limites des bots, fraîcheur, prix BTC). Aucune règle ni position modifiée ; aucun apprentissage qui change une stratégie.
+
+## 2026-12-27 : auditeur backtest contre simulation
+Ajout de tradinglab/auditeur.py et controleur/backtest_ref.json (figé, antérieur au suivi). Section ajoutée au rapport du contrôleur. Lecture seule.
