@@ -318,3 +318,6 @@ Conception : REFUSÉE (Sharpe 0,10, net -11 %, pire baisse -59,5 %, p 0,307). Sh
 
 ## 2026-12-27 : lot GAINBRUT (LEAD-01, DBETA-01)
 Conception : LEAD-01 REFUSÉE (gain brut -1,3 pb par transaction), DBETA-01 REFUSÉE (Sharpe brut 0,12). Aucun gain avant frais trouvé. Pas d examen final. Rapport : rapport_gainbrut_2026-12-27.md.
+
+## 2026-12-27 : FXV-01 (écart de financement Hyperliquid contre OKX)
+Carte gelée puis faisabilité 96 jours : +1,54 % net (≈6 %/an), Sharpe 0,87, baisse -3,3 % ; frais x2 +0,41 %, retard 1 j -0,81 % ; persistance corr 0,47. Aucun verdict de validation. Suivi futur forward/fxv à partir du 2026-12-28 (run_fxv.py). Rapport : rapport_fxv_2026-12-27.md.

@@ -7,3 +7,4 @@ __pycache__/
 .cache_signals/
 .cache_listing/
 .cache_m15/
+.cache_fxv/
