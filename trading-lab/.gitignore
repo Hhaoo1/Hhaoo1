@@ -8,3 +8,4 @@ __pycache__/
 .cache_listing/
 .cache_m15/
 .cache_fxv/
+.cache_stable/
