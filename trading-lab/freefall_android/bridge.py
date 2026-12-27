@@ -51,8 +51,11 @@ class Bridge:
         if not self.a.live: return None
         if self.stop or self.done >= self.a.max_actions: return "max_actions"
         try: fg = self.adb.foreground().lower()
-        except Exception: return "bad_command"       # échec fermé : application au premier plan inconnue
-        if not fg or any(w in fg for w in DENY + tuple(x.lower() for x in self.a.deny)): return "secure_field"
+        except Exception: fg = ""
+        if not fg and self.a.no_app_block: fg = "?"
+        if not fg and not self.a.no_app_block: return "bad_command"
+        if not self.a.no_app_block and any(w in fg for w in DENY + tuple(x.lower() for x in self.a.deny)): return "secure_field"
+        if self.a.no_app_block and any(w in fg for w in tuple(x.lower() for x in self.a.deny)): return "secure_field"
         return None
     def act(self, line: str):
         v, _, rest = line.strip().partition(" "); v = v.lower(); n = re.findall(r"-?\d+(?:\.\d+)?", rest)
@@ -113,9 +116,11 @@ def main():
     p.add_argument("--adb", help="adresse adb, ex. localhost:41234 (sinon l'appareil par défaut)"); p.add_argument("--url", default="ws://127.0.0.1:8765/v1/session")
     p.add_argument("--text", required=True); p.add_argument("--seconds", type=int, default=90)
     p.add_argument("--live", action="store_true", help="AGIT réellement (clics et saisie)"); p.add_argument("--max-actions", type=int, default=10)
+    p.add_argument("--no-app-block", action="store_true", help="DÉSACTIVE le blocage des applis banque/trading/portefeuilles (à vos risques)")
     p.add_argument("--deny", nargs="*", default=[], help="fragments de nom d'application à bloquer en plus")
     a = p.parse_args()
     if a.live and input("MODE RÉEL : le pont va cliquer sur votre téléphone. Tapez OUI pour continuer : ").strip() != "OUI": sys.exit("annulé")
+    if a.live and a.no_app_block and input("Blocage des applis bancaires/trading DÉSACTIVÉ : le pont pourra y cliquer, y saisir du texte, valider un paiement ou un ordre. Tapez JE COMPRENDS : ").strip() != "JE COMPRENDS": sys.exit("annulé")
     try: asyncio.run(Bridge(a).run())
     except KeyboardInterrupt: print("arrêté")
 if __name__ == "__main__": main()
