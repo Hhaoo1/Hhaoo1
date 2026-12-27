@@ -309,3 +309,6 @@ Carte gelée puis conception : REFUSÉE (Sharpe 0,04, net -12 %, p 0,72 ; moment
 
 ## 2026-12-27 : CANDLE-01 (bougies de retournement avec confirmation)
 Carte gelée puis conception : REFUSÉE (Sharpe 0,04, p 0,30, 1479 trades, net moyen +0,12 % par trade, achats nuls, ventes +0,33 %). Exposition brute moyenne 1,9x non plafonnée (limite du moteur, non corrigée). Pas d examen final. Rapport : rapport_bougies_2026-12-27.md.
+
+## 2026-12-27 : VOLSHOCK-02 (levier extrêmes + bande sur VOLSHOCK-01)
+Carte gelée puis conception : REFUSÉE (Sharpe 0,54 mais pire baisse -68 % et p 0,112). Rotation 0,127 -> 0,083 ; gain par unité 13,5 -> 120 pb. Pas d examen final. Rapport : rapport_volshock2_2026-12-27.md.
