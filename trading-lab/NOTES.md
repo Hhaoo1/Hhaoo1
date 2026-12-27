@@ -297,3 +297,6 @@
 ## 2026-12-10 · PORTEFEUILLE-01 (combinaison)
 - Combinaison à 1/3 de TURTLE-02, BAB-01, portage BTC+ETH (descriptif, pas un examen) : 2023-05→2026-12, +13,1 %/an, Sharpe 1,49, pire baisse −6,4 % ; corrélations ≈ 0. La règle 1/vol (82 % au portage) abandonnée. BAB-01 −29 % en 2026, fragile (biais de survie).
 - Suivi : `python3 run_lab.py portefeuille` (somme des journaux des 3 bots). Consignes : PORTEFEUILLE01_CONSIGNES.md.
+
+## 2026-12-27 : contrôleur en lecture seule
+Ajout de tradinglab/controleur.py, run_controleur.py, controleur/. Observe et signale (intégrité des règles, STOP/erreurs, limites des bots, fraîcheur, prix BTC). Aucune règle ni position modifiée ; aucun apprentissage qui change une stratégie.

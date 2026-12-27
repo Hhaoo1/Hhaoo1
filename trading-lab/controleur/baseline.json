@@ -1,0 +1,17 @@
+{
+ "enregistre": "2026-12-27T00:01:58.876949+00:00",
+ "sha256": {
+  "signals/REGLE_DECISION.md": "33a355957ef9e93b44d4011e9e7fe6703d8e2449c3b5974952c16c6bab3e3da3",
+  "signals/carte_bab2.md": "d6528a348f2bf4879055320768c783ace6508f7f0c0e0eca0e2ab5ac4f03879c",
+  "tradinglab/carry_bot.py": "f39c63fcd530388108b7e00f6b8163eaa766019f251aa1afbe817ea194d498e7",
+  "tradinglab/bab_bot.py": "4750db788989e8ade63dd78f058817160598edec42c12bb06c222f918880544e",
+  "tradinglab/smc_lab.py": "68c4f7d9521d2111d544719718b32067e3b7e240ec84bdc7369c4b01d27a3c43",
+  "tradinglab/forward.py": "6bbd1b6d3fbaa1a043126cb090e6ee437d8a4c8716f7c3dfefe6fc6c49327e05",
+  "tradinglab/forward_bab.py": "8fce2c367a1c516bf6541a20920f0754c373bad3a796a2a884e6c9d2f18e04b2",
+  "tradinglab/forward_bab2.py": "eee00363c13e8913f5240062fb6348812f69dae143c3d511a8dbe5a42fad5d55",
+  "tradinglab/forward_babwide.py": "01123891a704748a83b47b6747f6e86c33ecb96430122c40ce29ede4e44799cc",
+  "tradinglab/forward_carry.py": "758ed1477c007d341bfc3c577982c723f13a963baf2a94a6db0c7f4688bd4e67",
+  "tradinglab/forward_rc.py": "e607c857565e8667277bd8af40988aa5ab599175172d0be8fa407ab7715f576c",
+  "tradinglab/forward_smc.py": "f72c04abd5ac71d2e823d740076360743576db34f8b4f4e9f15c44c7cac8abe4"
+ }
+}
