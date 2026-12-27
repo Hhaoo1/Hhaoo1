@@ -327,3 +327,6 @@ Conception 2019-2023 : REFUSÉE (Sharpe 1,25 contre 1,06 acheter-garder, +0,19 <
 
 ## 2026-12-27 : STABLE-02 (ETH) et STABLE-03 (SOL), offre de stablecoins de la chaîne
 Conception : ETH Sharpe 1,06 contre 1,09, p 0,23, REFUSÉE ; SOL Sharpe 0,92 contre 0,26, p 0,095 (alpha 0,025), REFUSÉE. Pas d examen final. Rapport : rapport_stable2_2026-12-27.md.
+
+## 2026-12-27 : rendement des stablecoins (descriptif)
+3 à 5 %/an (Aave 3,1-3,6, sUSDS 3,8, sUSDe 4,8, Maple 4,9) contre bon du Trésor 13 sem. 3,77 % (12 mois). Pas de supériorité au sans-risque. yields.llama.fi ajouté à l environnement. Rapport : rapport_rendement_stable_2026-12-27.md.
