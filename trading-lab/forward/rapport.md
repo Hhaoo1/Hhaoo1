@@ -1,24 +1,24 @@
 # Suivi quotidien en argent fictif : funding_xs(3, k=3, rebal=7), 32 cryptos
 
-Début du suivi : 2026-12-05 · dernier jour de données : 2026-12-26 · décisions enregistrées : 22 (dont 0 tardives, non comptées comme preuve)
+Début du suivi : 2026-12-05 · dernier jour de données : 2026-12-27 · décisions enregistrées : 23 (dont 0 tardives, non comptées comme preuve)
 
-**État : trop tôt (21/120 jours)**
+**État : trop tôt (22/120 jours)**
 
-- Jours de suivi à l'heure : 21 · rendement fictif +10.1% · Sharpe 5.17 · pire baisse -3.1% · t = +1.24
+- Jours de suivi à l'heure : 22 · rendement fictif +15.8% · Sharpe 6.62 · pire baisse -3.1% · t = +1.63
 - Positions décidées pour demain : ACHAT ['kPEPE', 'MEME', 'BIGTIME'] · VENTE ['NEAR', 'ZRO', 'FET']
-- Depuis le début (frais 10 pb inclus) : prix + frais +3.6%, financement +6.4%
+- Depuis le début (frais 10 pb inclus) : prix + frais +7.3%, financement +7.8%
 
 ## Les 7 derniers jours
 
 | Jour | Gain/perte fictif |
 |---|---|
-| 2026-12-20 | +0.38% |
 | 2026-12-21 | +0.22% |
 | 2026-12-22 | +2.63% |
 | 2026-12-23 | +2.11% |
 | 2026-12-24 | -0.73% |
 | 2026-12-25 | -0.12% |
 | 2026-12-26 | -0.27% |
+| 2026-12-27 | +5.14% |
 
 ## Données enregistrées aujourd'hui (nouvelles bougies)
 
